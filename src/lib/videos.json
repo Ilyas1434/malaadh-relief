@@ -49,6 +49,17 @@
       "poster": "/videos/covers/part-4.jpg",
       "published": "2026-11-15",
       "look": 3
+    },
+    {
+      "slug": "part-5",
+      "series": "sudan-2026",
+      "part": 5,
+      "title": "Next Stop: The Orphanage",
+      "seconds": 104,
+      "src": "/videos/part-5-next-stop-the-orphanage.mp4",
+      "poster": "/videos/covers/part-5.jpg",
+      "published": "2026-11-27",
+      "look": 0
     }
   ]
 }
