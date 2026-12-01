@@ -326,6 +326,7 @@ export const donate = {
   ],
   status: "Online payments are not live yet. Leave your email and we will let you know when they open.",
   modalTitle: "Donations open soon",
+  coversLabel: "What a gift can cover",
   // Shown under the Zeffy form once online giving is on.
   zeffyNote: "Payments are handled by Zeffy, which charges us no fees. Zeffy may suggest a tip to them at checkout. It is optional and you can set it to zero.",
 };
