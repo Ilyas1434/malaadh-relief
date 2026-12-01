@@ -62,7 +62,7 @@ export function InfoPage({
 
       <section className="border-t border-bark/15 px-4 py-14">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="max-w-[44ch] text-bark">Donations go directly to aid. See where the last round went, or help fund the next one.</p>
+          <p className="max-w-[44ch] text-bark">Donations go directly to aid. Read about the last round, or help fund the next one.</p>
           <div className="flex flex-wrap gap-3">
             <Link href="/work/sudan" className="btn btn-secondary">
               Sudan, June 2026

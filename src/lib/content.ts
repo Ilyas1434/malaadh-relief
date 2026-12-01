@@ -59,7 +59,7 @@ export const how = {
   heading: "How we work",
   intro: [
     "Aid sent to conflict zones often never arrives. Shipments get held at borders or sold before they reach anyone.",
-    "So we deliver it ourselves, and we film the work so donors can see where their money went.",
+    "So we deliver it ourselves, by hand. We do not film the people we serve. Their dignity is not ours to trade for donations.",
   ],
   steps: [
     {
@@ -296,7 +296,7 @@ export const partnership = {
 
 export const follow = {
   heading: "Follow along",
-  body: "We film and animate the work as it happens. Follow along on Instagram.",
+  body: "We share the journey as it happens. The people we serve are never filmed. Follow along on Instagram.",
 };
 
 // Paste the link to the Zeffy donation form here to turn on online giving, for example
@@ -413,7 +413,7 @@ export const about = {
       title: "How the aid gets there",
       body: [
         "Aid sent to conflict zones often never arrives. Shipments get held at borders or sold before they reach anyone.",
-        "We work through family and local partners who already live where the aid is going. Food, clothing, and medicine are bought locally when possible, and we carry in what cannot be bought there. The work is filmed so donors can see where their money went.",
+        "We work through family and local partners who already live where the aid is going. Food, clothing, and medicine are bought locally when possible, and we carry in what cannot be bought there. We do not film the people we serve, because aid should never come at the expense of dignity.",
       ],
     },
     {
@@ -462,7 +462,7 @@ export const about = {
     },
     {
       q: "How can I see the work?",
-      a: "Every trip is filmed. Watch the videos on this site or follow @malaadhrelief on Instagram.",
+      a: "We share each journey in videos on this site and on Instagram at @malaadhrelief. The people we serve are never filmed.",
     },
   ],
 };

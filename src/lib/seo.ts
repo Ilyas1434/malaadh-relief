@@ -85,7 +85,7 @@ export function webPageLd(path: string, name: string, description: string, type 
 
 export function videoDescription(v: Video) {
   const s = series.find((x) => x.id === v.series);
-  return `Part ${v.part} of ${s ? s.title : "our trip"}: "${v.title}". Malaadh Relief films the journey of carrying aid by hand to families and clinics in Sudan.`;
+  return `Part ${v.part} of ${s ? s.title : "our trip"}: "${v.title}". Malaadh Relief shares the journey of carrying aid by hand to families and clinics in Sudan.`;
 }
 
 export function videoLd(v: Video) {
