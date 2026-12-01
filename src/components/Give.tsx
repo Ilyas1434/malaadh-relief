@@ -18,6 +18,24 @@ export function zeffyEmbed(link: string) {
   }
 }
 
+// Which QR code brought this visitor, if any. Kept for the browser tab's lifetime only.
+const QR_KEY = "malaadh-qr";
+const store = (key: string, value?: string) => {
+  try {
+    if (value !== undefined) sessionStorage.setItem(key, value);
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+/** Tells the site a QR code was scanned or its visitor pressed donate. Once each per visit, and nothing about the visitor is sent. */
+function report(kind: "scan" | "click") {
+  const code = store(QR_KEY);
+  if (!code || store(`${QR_KEY}-${kind}`) === code) return;
+  store(`${QR_KEY}-${kind}`, code);
+  fetch("/api/track", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, kind }), keepalive: true }).catch(() => {});
+}
+
 // The background of the Zeffy form, so the overlay around it reads as one surface.
 const ZEFFY_BG = "#61250d";
 
@@ -35,20 +53,27 @@ export function GiveProvider({ children }: { children: ReactNode }) {
   // Which donate buttons are on screen right now. The phone bar hides while any of them is.
   const seen = useRef(new Set<string>());
   const [anySeen, setAnySeen] = useState(true);
-  const report = useCallback((id: string, on: boolean) => {
+  const seeButton = useCallback((id: string, on: boolean) => {
     if (on) seen.current.add(id);
     else seen.current.delete(id);
     setAnySeen(seen.current.size > 0);
   }, []);
   const embed = zeffyEmbed(zeffyForm);
 
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("q");
+    if (code && /^[a-z0-9]{6}$/.test(code)) store(QR_KEY, code);
+    report("scan");
+  }, []);
+
   const show = () => {
+    report("click");
     setOpen(true);
     dialog.current?.showModal();
   };
 
   return (
-    <Ctx.Provider value={{ show, anySeen, report }}>
+    <Ctx.Provider value={{ show, anySeen, report: seeButton }}>
       {children}
       <dialog
         ref={dialog}

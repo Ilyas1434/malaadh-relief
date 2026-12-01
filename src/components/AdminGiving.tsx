@@ -1,0 +1,348 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import QRCode from "qrcode";
+import { ArrowsClockwiseIcon, DownloadSimpleIcon, PlusIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react/dist/ssr";
+
+type CodeStats = { code: string; label: string; created: number; scans: number; clicks: number; lastScan: number | null };
+type Donation = {
+  id: string;
+  at: number;
+  name: string;
+  email: string;
+  company: string;
+  address: string;
+  amount: number;
+  currency: string;
+  status: string;
+  how: string;
+  frequency: string;
+  campaign: string;
+  receipt: string;
+};
+
+const SITE = "https://malaadh.org";
+const link = (code: string) => `${SITE}/q/${code}`;
+const day = (ms: number) => new Date(ms).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+const dayTime = (ms: number) => new Date(ms).toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const money = (amount: number, currency: string) => {
+  try {
+    return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(amount);
+  } catch {
+    return `${amount.toFixed(2)} ${currency}`;
+  }
+};
+const percent = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "–");
+const send = (method: string, body: unknown) => fetch("/admin/api/qr", { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+const save = (href: string, name: string) => {
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = name;
+  a.click();
+};
+const pill =
+  "inline-flex h-10 items-center gap-1.5 rounded-full border border-bark/25 px-4 text-sm font-semibold transition-[background-color,opacity,transform] duration-150 hover:bg-espresso/6 active:scale-[0.97] disabled:opacity-40";
+const field =
+  "h-12 w-full rounded-xl border border-bark/25 bg-bone px-4 text-base text-espresso outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-bark/45 focus:border-espresso focus:ring-2 focus:ring-clay/40";
+
+/** QR codes with their scan numbers, then everyone who has donated. */
+export function AdminGiving() {
+  return (
+    <>
+      <QrCodes />
+      <Donors />
+    </>
+  );
+}
+
+function Figure({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl bg-bone px-4 py-3 ring-1 ring-bark/10">
+      <p className="display text-4xl leading-none tabular-nums">{value}</p>
+      <p className="mt-1 text-xs font-semibold text-bark">{label}</p>
+    </div>
+  );
+}
+
+function QrCodes() {
+  const [codes, setCodes] = useState<CodeStats[] | null>(null);
+  const [label, setLabel] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    const res = await fetch("/admin/api/qr", { cache: "no-store" });
+    if (res.ok) setCodes(((await res.json()) as { codes: CodeStats[] }).codes);
+    else setError("Could not load the QR codes. Reload the page.");
+  }, []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- first load of data from the server
+    void load();
+  }, [load]);
+
+  const add = async () => {
+    setBusy(true);
+    setError("");
+    const res = await send("POST", { label });
+    if (res.ok) setLabel("");
+    else setError(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? "Could not make the QR code.");
+    await load();
+    setBusy(false);
+  };
+  const drop = async (c: CodeStats) => {
+    if (!window.confirm(`Delete "${c.label}" and its numbers? Printed copies will still open the donate page, but will no longer be counted.`)) return;
+    setBusy(true);
+    await send("DELETE", { code: c.code });
+    await load();
+    setBusy(false);
+  };
+
+  const scans = codes?.reduce((n, c) => n + c.scans, 0) ?? 0;
+  const clicks = codes?.reduce((n, c) => n + c.clicks, 0) ?? 0;
+
+  return (
+    <section className="mt-10 rounded-3xl bg-sand-light p-6 ring-1 ring-bark/10 md:p-8">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="display text-4xl">QR codes</h2>
+          <p className="mt-2 max-w-[60ch] text-sm leading-relaxed text-bark">
+            Make one for each event or flyer. A scan is counted when someone opens the donate page from the code, and a press when they then tap
+            &ldquo;Donate now&rdquo;. Nothing about the person is recorded.
+          </p>
+        </div>
+        <button type="button" onClick={load} aria-label="Refresh the numbers" className="grid size-10 shrink-0 place-items-center rounded-full border border-bark/25 transition-[background-color,transform] duration-150 hover:bg-espresso/6 active:scale-95">
+          <ArrowsClockwiseIcon size={18} weight="bold" />
+        </button>
+      </div>
+
+      <div className="mt-6 grid grid-cols-3 gap-3">
+        <Figure label="Scans" value={String(scans)} />
+        <Figure label="Pressed Donate now" value={String(clicks)} />
+        <Figure label="Of scans, pressed" value={percent(clicks, scans)} />
+      </div>
+
+      <form
+        className="mt-6 flex flex-col gap-3 sm:flex-row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void add();
+        }}
+      >
+        <label className="flex-1">
+          <span className="sr-only">Name for a new QR code</span>
+          <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} placeholder="Name it, for example: Jummah table, Dec 5" className={field} />
+        </label>
+        <button type="submit" disabled={busy || !label.trim()} className="btn btn-primary h-12 shrink-0 disabled:opacity-40">
+          <PlusIcon size={18} weight="bold" /> Make QR code
+        </button>
+      </form>
+      {error && (
+        <p className="mt-3 flex items-start gap-2 text-sm font-semibold text-[#9a2f1f]">
+          <WarningIcon size={18} weight="bold" className="mt-0.5 shrink-0" /> {error}
+        </p>
+      )}
+
+      {codes === null ? (
+        <div aria-hidden className="mt-6 h-28 animate-pulse rounded-2xl bg-bone" />
+      ) : codes.length === 0 ? (
+        <p className="mt-6 rounded-2xl border border-dashed border-bark/25 p-6 text-center text-sm text-bark">No QR codes yet. Name one above to make the first.</p>
+      ) : (
+        <ul className="mt-6 space-y-3">
+          {codes.map((c) => (
+            <QrRow key={c.code} c={c} busy={busy} onDelete={() => drop(c)} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function QrRow({ c, busy, onDelete }: { c: CodeStats; busy: boolean; onDelete: () => void }) {
+  const [svg, setSvg] = useState("");
+  useEffect(() => {
+    QRCode.toString(link(c.code), { type: "svg", margin: 2, errorCorrectionLevel: "M", color: { dark: "#2b1d14", light: "#ffffff" } }).then(setSvg, () => {});
+  }, [c.code]);
+  const name = `malaadh-qr-${c.label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || c.code}`;
+  const png = async () => save(await QRCode.toDataURL(link(c.code), { width: 1600, margin: 2, errorCorrectionLevel: "M", color: { dark: "#2b1d14", light: "#ffffff" } }), `${name}.png`);
+  const vector = () => save(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, `${name}.svg`);
+
+  return (
+    <li className="flex flex-col gap-4 rounded-2xl bg-bone p-4 ring-1 ring-bark/10 sm:flex-row sm:items-start">
+      <div className="size-28 shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-bark/10 [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />
+      <div className="min-w-0 flex-1">
+        <p className="display truncate text-2xl">{c.label}</p>
+        <p className="mt-0.5 truncate text-xs text-bark">
+          {link(c.code).replace("https://", "")} · made {day(c.created)}
+        </p>
+        <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+          <div>
+            <dt className="inline text-bark">Scans </dt>
+            <dd className="inline font-bold tabular-nums">{c.scans}</dd>
+          </div>
+          <div>
+            <dt className="inline text-bark">Pressed Donate now </dt>
+            <dd className="inline font-bold tabular-nums">
+              {c.clicks} ({percent(c.clicks, c.scans)})
+            </dd>
+          </div>
+          <div>
+            <dt className="inline text-bark">Last scan </dt>
+            <dd className="inline font-bold">{c.lastScan ? dayTime(c.lastScan) : "none yet"}</dd>
+          </div>
+        </dl>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button type="button" onClick={png} className={pill}>
+          <DownloadSimpleIcon size={16} weight="bold" /> PNG
+        </button>
+        <button type="button" onClick={vector} disabled={!svg} className={pill}>
+          <DownloadSimpleIcon size={16} weight="bold" /> SVG
+        </button>
+        <button type="button" onClick={onDelete} disabled={busy} aria-label={`Delete ${c.label}`} className={`${pill} px-3`}>
+          <TrashIcon size={16} weight="bold" />
+        </button>
+      </div>
+      </div>
+    </li>
+  );
+}
+
+function Donors() {
+  const [data, setData] = useState<{ ready: boolean; donations: Donation[]; error?: string; capped?: boolean } | null>(null);
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const res = await fetch("/admin/api/donors", { cache: "no-store" });
+    setData(res.ok ? await res.json() : { ready: true, donations: [], error: "Could not load donations. Reload the page." });
+  }, []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- first load of data from the server
+    void load();
+  }, [load]);
+
+  const q = query.trim().toLowerCase();
+  const shown = (data?.donations ?? []).filter((d) => !q || [d.name, d.email, d.campaign, d.company].some((v) => v.toLowerCase().includes(q)));
+  const paid = shown.filter((d) => d.status === "succeeded");
+  const totals = new Map<string, number>();
+  for (const d of paid) totals.set(d.currency, (totals.get(d.currency) ?? 0) + d.amount);
+  const donors = new Set(paid.map((d) => d.email || d.name)).size;
+
+  const csv = () => {
+    const cell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+    const rows = [
+      ["Date", "Name", "Email", "Amount", "Currency", "Frequency", "Campaign", "Status", "Paid by", "Company", "Address", "Receipt"],
+      ...shown.map((d) => [new Date(d.at).toISOString(), d.name, d.email, d.amount.toFixed(2), d.currency, d.frequency, d.campaign, d.status, d.how, d.company, d.address, d.receipt]),
+    ];
+    save(`data:text/csv;charset=utf-8,${encodeURIComponent(rows.map((r) => r.map(cell).join(",")).join("\n"))}`, `malaadh-donations-${new Date().toISOString().slice(0, 10)}.csv`);
+  };
+
+  return (
+    <section className="mt-10 rounded-3xl bg-sand-light p-6 ring-1 ring-bark/10 md:p-8">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="display text-4xl">Donations</h2>
+          <p className="mt-2 max-w-[60ch] text-sm leading-relaxed text-bark">Read from Zeffy each time this page opens. Nothing about donors is kept on this site.</p>
+        </div>
+        <button type="button" onClick={load} aria-label="Refresh donations" className="grid size-10 shrink-0 place-items-center rounded-full border border-bark/25 transition-[background-color,transform] duration-150 hover:bg-espresso/6 active:scale-95">
+          <ArrowsClockwiseIcon size={18} weight="bold" />
+        </button>
+      </div>
+
+      {data === null ? (
+        <div aria-hidden className="mt-6 h-40 animate-pulse rounded-2xl bg-bone" />
+      ) : !data.ready ? (
+        <p className="mt-6 flex items-start gap-2 rounded-2xl bg-bone p-5 text-sm leading-relaxed ring-1 ring-bark/10">
+          <WarningIcon size={18} weight="bold" className="mt-0.5 shrink-0 text-clay" />
+          <span>
+            Donations are not connected yet. In Zeffy, open Settings, then Integrations, and create an API key. Add it to the site&rsquo;s settings on Vercel under the name{" "}
+            <code className="font-semibold">ZEFFY_API_KEY</code>, then redeploy.
+          </span>
+        </p>
+      ) : (
+        <>
+          {data.error && (
+            <p className="mt-4 flex items-start gap-2 text-sm font-semibold text-[#9a2f1f]">
+              <WarningIcon size={18} weight="bold" className="mt-0.5 shrink-0" /> {data.error}
+            </p>
+          )}
+          <div className="mt-6 grid grid-cols-3 gap-3">
+            <Figure label="Raised" value={totals.size ? [...totals].map(([c, n]) => money(n, c)).join(" + ") : money(0, "USD")} />
+            <Figure label="Donations" value={String(paid.length)} />
+            <Figure label="Donors" value={String(donors)} />
+          </div>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <label className="flex-1">
+              <span className="sr-only">Search donations</span>
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name, email or campaign" className={field} />
+            </label>
+            <button type="button" onClick={csv} disabled={!shown.length} className={`${pill} h-12 shrink-0`}>
+              <DownloadSimpleIcon size={16} weight="bold" /> Download spreadsheet
+            </button>
+          </div>
+          {data.capped && <p className="mt-3 text-xs text-bark">Showing the most recent 1,000 payments.</p>}
+
+          {shown.length === 0 ? (
+            <p className="mt-6 rounded-2xl border border-dashed border-bark/25 p-6 text-center text-sm text-bark">
+              {data.donations.length ? "No donations match that search." : "No donations yet. They will appear here as they come in."}
+            </p>
+          ) : (
+            <ul className="mt-6 divide-y divide-bark/15 border-y border-bark/15">
+              {shown.map((d) => {
+                const on = open === d.id;
+                return (
+                  <li key={d.id}>
+                    <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : d.id)} className="flex w-full items-center gap-4 py-3 text-left transition-colors duration-150 hover:bg-espresso/[0.03]">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">{d.name || "No name given"}</span>
+                        <span className="block truncate text-sm text-bark">{d.email || "No email"}</span>
+                      </span>
+                      <span className="hidden min-w-0 flex-1 truncate text-sm text-bark md:block">{d.campaign}</span>
+                      <span className="shrink-0 text-right">
+                        <span className="display block text-2xl leading-none tabular-nums">{money(d.amount, d.currency)}</span>
+                        <span className="block text-xs text-bark">
+                          {day(d.at)}
+                          {d.status !== "succeeded" && ` · ${d.status}`}
+                        </span>
+                      </span>
+                    </button>
+                    {on && (
+                      <dl className="grid gap-x-6 gap-y-2 pb-4 text-sm sm:grid-cols-2">
+                        {(
+                          [
+                            ["When", dayTime(d.at)],
+                            ["Campaign", d.campaign],
+                            ["Frequency", d.frequency],
+                            ["Status", d.status],
+                            ["Paid by", d.how],
+                            ["Company", d.company],
+                            ["Address", d.address],
+                          ] as const
+                        )
+                          .filter(([, v]) => v)
+                          .map(([k, v]) => (
+                            <div key={k}>
+                              <dt className="text-xs font-bold tracking-[0.1em] text-clay uppercase">{k}</dt>
+                              <dd className="break-words">{v}</dd>
+                            </div>
+                          ))}
+                        {d.receipt && (
+                          <div>
+                            <dt className="text-xs font-bold tracking-[0.1em] text-clay uppercase">Receipt</dt>
+                            <dd>
+                              <a href={d.receipt} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-2">
+                                Open on Zeffy
+                              </a>
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

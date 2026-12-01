@@ -34,3 +34,5 @@ pnpm dev
 - **Settings (in Vercel, never in this repo):** `ADMIN_PASSWORD_HASH`, `ADMIN_SESSION_SECRET`, `GITHUB_DISPATCH_TOKEN` (a fine-grained GitHub token for this repo with Contents: read and write, and Actions: read), and `BLOB_READ_WRITE_TOKEN` (added by Vercel when the Blob store is connected).
 - **Set or change the password:** `pnpm admin:setup`. It asks for the password without showing it. `pnpm admin:setup --local` writes test settings to `.env.local`.
 - **Test the publishing job without publishing:** run the "Add video" action by hand with `dry_run` ticked.
+- **QR codes and scan numbers:** the portal makes named QR codes that point at `/q/<code>`, which opens the donate page. The donate page reports a scan when it opens from a code and a press when "Donate now" is tapped, once each per visit, with nothing about the visitor. Each report is a small marker in the Blob store under `qr/`; the numbers are counted from the markers.
+- **Donations list:** read from the Zeffy API each time the portal opens, and never stored here. It needs `ZEFFY_API_KEY` in Vercel (Zeffy dashboard: Settings, Integrations). Without it the portal shows how to connect.

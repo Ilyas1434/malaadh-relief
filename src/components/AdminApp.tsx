@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { upload } from "@vercel/blob/client";
 import { ArrowDownIcon, ArrowSquareOutIcon, ArrowUpIcon, CheckIcon, PlusIcon, FilmSlateIcon, SignOutIcon, UploadSimpleIcon, WarningIcon } from "@phosphor-icons/react/dist/ssr";
 import { clock, type Series, type Video } from "@/lib/videos";
+import { AdminGiving } from "./AdminGiving";
 
 type Session = { signedIn: false; ready: boolean } | { signedIn: true; ready: boolean; videos: Video[]; series: Series[] };
 type Job = { id: string; url: string; title: string; part: number; count: number; started: number };
@@ -340,6 +341,7 @@ function Dashboard({ session, refresh }: { session: Extract<Session, { signedIn:
         )}
       </section>
 
+      <AdminGiving />
       <Organize session={session} refresh={refresh} locked={working} />
     </>
   );
