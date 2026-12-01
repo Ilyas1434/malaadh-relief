@@ -1,66 +1,166 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeftIcon, HandHeartIcon, StorefrontIcon, UsersThreeIcon } from "@phosphor-icons/react/dist/ssr";
-import { DonateForm } from "@/components/DonateForm";
+import {
+  ArrowLeftIcon,
+  BowlFoodIcon,
+  FirstAidKitIcon,
+  HandHeartIcon,
+  PackageIcon,
+  LockSimpleIcon,
+  HandshakeIcon,
+  UsersThreeIcon,
+} from "@phosphor-icons/react/dist/ssr";
+import { PledgeForm } from "@/components/DonateForm";
+import { GiveBar, GiveButton, GiveProvider } from "@/components/Give";
 import { CalligraphyMark } from "@/components/BrandMark";
 import { JsonLd } from "@/components/JsonLd";
-import { donate, seo, site } from "@/lib/content";
+import { donate, seo, site, zeffyForm } from "@/lib/content";
 import { breadcrumbLd, pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta("/donate", seo.donate.title, seo.donate.description);
 
-const icons = [HandHeartIcon, StorefrontIcon, UsersThreeIcon];
+const icons = [HandHeartIcon, HandshakeIcon, UsersThreeIcon];
+const giveIcons = [BowlFoodIcon, FirstAidKitIcon, PackageIcon];
+
+function TopBar() {
+  return (
+    <div className="flex items-center justify-between">
+      <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-sand/80 transition-colors hover:text-sand-light">
+        <ArrowLeftIcon size={16} weight="bold" /> Back to {site.name}
+      </Link>
+      <Link href="/" aria-label={site.name} className="h-7 text-sand-light">
+        <CalligraphyMark className="block h-full" />
+      </Link>
+    </div>
+  );
+}
+
+function FinePrint({ className = "" }: { className?: string }) {
+  return (
+    <div className={`space-y-3 text-xs leading-relaxed text-sand/55 ${className}`}>
+      <p>
+        {site.registration} Questions about giving? Email{" "}
+        <a className="underline underline-offset-2 hover:text-sand" href={`mailto:${site.email}`}>
+          {site.email}
+        </a>
+        .
+      </p>
+      <p>Donations go wherever the need is greatest.</p>
+    </div>
+  );
+}
+
+/** Online giving: one ask and one button, centred, with the reasons to trust it right under the button. */
+function GivePage() {
+  return (
+    <GiveProvider>
+      <div className="mx-auto max-w-6xl px-4 pt-6 pb-28 md:pb-28">
+        <TopBar />
+
+        <section className="mx-auto flex max-w-3xl flex-col items-center pt-14 text-center md:pt-20">
+          <p className="inline-block rounded-full bg-sand/10 px-3 py-1 text-xs font-bold tracking-[0.14em] text-sand uppercase">Donate</p>
+          <h1 className="display mt-5 text-[clamp(3.25rem,10vw,7rem)] text-sand-light">{donate.giveHeading}</h1>
+          <p className="mt-5 max-w-[40ch] text-lg leading-relaxed text-sand/85 md:text-xl">{donate.giveBody}</p>
+
+          <GiveButton main className="mt-9 w-full max-w-sm" />
+
+          <p className="mt-5 flex items-center gap-2 text-sm font-semibold text-sand-light">
+            <LockSimpleIcon size={16} weight="bold" className="text-clay" />
+            {donate.givePromise}
+          </p>
+        </section>
+
+        <section className="mx-auto mt-16 max-w-5xl md:mt-24">
+          <p className="text-center text-xs font-bold tracking-[0.14em] text-clay uppercase">{donate.coversLabel}</p>
+          <ul className="mt-5 grid gap-3 md:grid-cols-3">
+            {donate.gives.map((g, i) => {
+              const Icon = giveIcons[i];
+              return (
+                <li key={g.title} className="flex items-start gap-4 rounded-3xl bg-sand/[0.06] p-5 ring-1 ring-sand/10 md:flex-col md:p-6">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-sand text-espresso">
+                    <Icon size={22} weight="regular" />
+                  </span>
+                  <span>
+                    <span className="display block text-3xl leading-none text-sand-light">{g.title}</span>
+                    <span className="mt-2 block text-sm leading-relaxed text-sand/75">{g.body}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+
+          <ul className="mt-10 grid gap-6 border-t border-sand/15 pt-10 md:grid-cols-3">
+            {donate.reasons.map((r, i) => {
+              const Icon = icons[i];
+              return (
+                <li key={r.title} className="flex gap-4">
+                  <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-full border border-sand/20 text-sand">
+                    <Icon size={20} weight="regular" />
+                  </span>
+                  <div>
+                    <p className="font-semibold text-sand-light">{r.title}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-sand/75">{r.body}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <section className="mx-auto mt-16 flex max-w-xl flex-col items-center text-center md:mt-24">
+          <p className="display text-4xl text-sand-light md:text-5xl">{donate.giveAgain}</p>
+          <GiveButton className="mt-6 w-full max-w-sm" />
+          <p className="mt-5 text-xs leading-relaxed text-sand/60">{donate.zeffyNote}</p>
+        </section>
+
+        <FinePrint className="mx-auto mt-16 max-w-xl text-center" />
+      </div>
+      <GiveBar />
+    </GiveProvider>
+  );
+}
+
+/** Before online giving is on: the reasons beside a form that takes a pledge by email. */
+function PledgePage() {
+  return (
+    <div className="mx-auto max-w-6xl px-4 pt-6 pb-20 md:pb-28">
+      <TopBar />
+      <div className="mt-12 grid gap-12 md:mt-16 md:grid-cols-12 md:gap-10">
+        <div className="md:col-span-6 lg:col-span-5">
+          <p className="inline-block rounded-full bg-sand/10 px-3 py-1 text-xs font-bold tracking-[0.14em] text-sand uppercase">Donate</p>
+          <h1 className="display mt-5 text-[clamp(3rem,7vw,5.5rem)] text-sand-light">{donate.pageHeading}</h1>
+          <p className="mt-6 max-w-[48ch] text-lg leading-relaxed text-sand/85">{donate.pageBody}</p>
+          <ul className="mt-10 space-y-6">
+            {donate.reasons.map((r, i) => {
+              const Icon = icons[i];
+              return (
+                <li key={r.title} className="flex gap-4">
+                  <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-full border border-sand/20 text-sand">
+                    <Icon size={20} weight="regular" />
+                  </span>
+                  <div>
+                    <p className="font-semibold text-sand-light">{r.title}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-sand/75">{r.body}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <div className="md:col-span-6 lg:col-span-6 lg:col-start-7">
+          <PledgeForm />
+        </div>
+      </div>
+      <FinePrint className="mt-16 max-w-2xl" />
+    </div>
+  );
+}
 
 export default function DonatePage() {
   return (
-    <main className="min-h-[100dvh] bg-espresso text-sand">
+    <main className="min-h-[100dvh] overflow-x-clip bg-espresso text-sand">
       <JsonLd data={breadcrumbLd([{ name: "Donate", path: "/donate" }])} />
-      <div className="mx-auto max-w-6xl px-4 pt-6 pb-20 md:pb-28">
-        <div className="flex items-center justify-between">
-          <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-sand/80 transition-colors hover:text-sand-light">
-            <ArrowLeftIcon size={16} weight="bold" /> Back to {site.name}
-          </Link>
-          <Link href="/" aria-label={site.name} className="h-7 text-sand-light">
-            <CalligraphyMark className="block h-full" />
-          </Link>
-        </div>
-
-        <div className="mt-12 grid gap-12 md:mt-16 md:grid-cols-12 md:gap-10">
-          <div className="md:col-span-6 lg:col-span-5">
-            <p className="inline-block rounded-full bg-sand/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-sand">
-              Donate
-            </p>
-            <h1 className="display mt-5 text-[clamp(3rem,7vw,5.5rem)] text-sand-light">{donate.pageHeading}</h1>
-            <p className="mt-6 max-w-[48ch] text-lg leading-relaxed text-sand/85">{donate.pageBody}</p>
-
-            <ul className="mt-10 space-y-6">
-              {donate.reasons.map((r, i) => {
-                const Icon = icons[i];
-                return (
-                  <li key={r.title} className="flex gap-4">
-                    <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-full border border-sand/20 text-sand">
-                      <Icon size={20} weight="regular" />
-                    </span>
-                    <div>
-                      <p className="font-semibold text-sand-light">{r.title}</p>
-                      <p className="mt-1 text-sm leading-relaxed text-sand/75">{r.body}</p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-
-          <div className="md:col-span-6 lg:col-span-6 lg:col-start-7">
-            <DonateForm />
-          </div>
-        </div>
-
-        <div className="mt-16 max-w-2xl space-y-3 text-xs leading-relaxed text-sand/55">
-          <p>{site.registration} Questions about giving? Email <a className="underline underline-offset-2 hover:text-sand" href={`mailto:${site.email}`}>{site.email}</a>.</p>
-          <p>Donations go wherever the need is greatest.</p>
-        </div>
-      </div>
+      {zeffyForm ? <GivePage /> : <PledgePage />}
     </main>
   );
 }

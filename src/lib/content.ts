@@ -313,7 +313,7 @@ export const donate = {
     "Malaadh Relief gets food, medicine, and basic supplies to families and clinics in places that are hard to reach.",
   reasons: [
     { title: "Delivered directly", body: "Aid goes straight to families and clinics." },
-    { title: "Bought locally", body: "Supplies are bought locally when possible." },
+    { title: "Guided by communities", body: "Local partners and the people we serve tell us what is needed." },
     { title: "Run by volunteers", body: "100% of public donations fund relief programs. Nobody at Malaadh Relief is paid." },
   ],
   // TODO(Ryan): replace these with real costs so each tier is honest.
@@ -326,14 +326,19 @@ export const donate = {
   ],
   status: "Online payments are not live yet. Leave your email and we will let you know when they open.",
   modalTitle: "Donations open soon",
+  // The donate page once online giving is on. One ask, one button.
+  giveHeading: "Be a family's refuge.",
+  giveBody: "Your gift becomes food, medicine and essentials, handed to families affected by conflict and displacement.",
+  giveButton: "Donate now",
+  givePromise: "100% of public donations fund relief programs.",
+  giveAgain: "Ready when you are.",
   coversLabel: "What your gift provides",
   // Shown on the donate card once online giving is on. No prices, so nothing here can go out of date.
   gives: [
-    { title: "Food", body: "Staples bought from local shops and handed to families." },
-    { title: "Medical supplies", body: "Prescriptions covered, and medicine clinics cannot get." },
-    { title: "Orphan care", body: "Medicine, cleaning supplies, and formula for orphanages." },
+    { title: "Food", body: "Essential food for families in crisis." },
+    { title: "Medical supplies", body: "Medicine and supplies where care is hard to reach." },
+    { title: "Essentials", body: "Hygiene items and other necessities." },
   ],
-  amountsNote: "Give any amount, one time or monthly.",
   // Shown under the Zeffy form once online giving is on.
   zeffyNote: "Payments are handled by Zeffy, which charges us no fees. Zeffy may suggest a tip to them at checkout. It is optional and you can set it to zero.",
 };
