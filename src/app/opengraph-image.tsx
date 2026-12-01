@@ -16,7 +16,7 @@ export default async function Image() {
       <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", background: "#efdcc4", color: "#2b1d14", padding: "0 90px" }}>
         <img src={mark} alt="" width={330} height={361} />
         <div style={{ display: "flex", flexDirection: "column", marginLeft: 80 }}>
-          <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: 6, color: "#b98a5e" }}>SUDAN AID · STUDENT-RUN</div>
+          <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: 6, color: "#b98a5e" }}>HUMANITARIAN AID · STUDENT-RUN</div>
           <div style={{ fontSize: 104, fontWeight: 700, lineHeight: 1, marginTop: 18, letterSpacing: -2 }}>MALAADH</div>
           <div style={{ fontSize: 104, fontWeight: 700, lineHeight: 1, letterSpacing: -2 }}>RELIEF</div>
           <div style={{ fontSize: 38, marginTop: 28, color: "#5a3e2b" }}>{site.tagline}</div>

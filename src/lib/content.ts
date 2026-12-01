@@ -335,14 +335,14 @@ export const donate = {
 // (except the home title). Keep descriptions under about 160 characters.
 export const seo = {
   home: {
-    title: "Malaadh Relief | Nashville-Based, Student-Run Sudan Relief",
+    title: "Malaadh Relief | Student-Run Humanitarian Aid, Delivered by Hand",
     description:
-      "Malaadh Relief is a Nashville-based, student-run nonprofit carrying food, medicine, and orphan care supplies by hand to families and clinics in Sudan.",
+      "Malaadh Relief is a Nashville-based, student-run nonprofit delivering food, medicine, and essentials by hand to families affected by conflict and crisis.",
   },
   about: {
-    title: "About Malaadh Relief: Nashville-Based, Student-Run Sudan Aid",
+    title: "About Malaadh Relief: Nashville-Based, Student-Run Humanitarian Aid",
     description:
-      "Who runs Malaadh Relief, what Malaadh means, and how a student-run nonprofit in Nashville, Tennessee gets aid to families and clinics in Sudan.",
+      "Who runs Malaadh Relief, what Malaadh means, and how a student-run nonprofit in Nashville, Tennessee gets aid to families in crisis around the world.",
   },
   naloxone: {
     title: "Naloxone in Sudan: 20 Kits Delivered to a Clinic in Atbara",
@@ -350,9 +350,9 @@ export const seo = {
       "Naloxone is on Sudan's Essential Medicines List but hard to find there. Malaadh Relief and SaveSpots delivered 20 kits with Arabic instructions to Atbara.",
   },
   donate: {
-    title: "Donate to Sudan Relief",
+    title: "Donate to Humanitarian Relief",
     description:
-      "Give to Malaadh Relief, a volunteer-run Tennessee nonprofit. Donations buy food, medicine, and orphan care supplies delivered by hand in Sudan.",
+      "Give to Malaadh Relief, a volunteer-run Tennessee nonprofit. Donations buy food, medicine, and essentials delivered by hand to families in crisis.",
   },
   watch: {
     title: "Watch: Carrying Aid Into Sudan, Part by Part",

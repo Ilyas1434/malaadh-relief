@@ -43,8 +43,8 @@ export const organizationLd = {
   email: site.email,
   sameAs: [site.instagram],
   address: { "@type": "PostalAddress", addressLocality: "Nashville", addressRegion: "TN", addressCountry: "US" },
-  areaServed: { "@type": "Country", name: "Sudan" },
-  knowsAbout: ["Humanitarian aid in Sudan", "Orphan care", "Food aid", "Medical aid", "Naloxone distribution"],
+  areaServed: "Worldwide",
+  knowsAbout: ["Humanitarian aid", "Humanitarian aid in Sudan", "Orphan care", "Food aid", "Medical aid", "Naloxone distribution"],
 };
 
 export const websiteLd = {
