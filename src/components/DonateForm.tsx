@@ -2,11 +2,67 @@
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
-import { donate, site } from "@/lib/content";
+import { donate, site, zeffyForm } from "@/lib/content";
 
 type Freq = "once" | "monthly";
 
+/** Zeffy serves an embeddable copy of each form at /embed/<kind>/<name>. */
+function zeffyEmbed(link: string) {
+  try {
+    const u = new URL(link);
+    if (!/(^|\.)zeffy\.com$/.test(u.hostname)) return null;
+    const parts = u.pathname.split("/").filter(Boolean);
+    const at = parts.findIndex((x) => x === "donation-form" || x === "embed");
+    if (at < 0) return null;
+    const rest = parts[at] === "embed" ? parts.slice(at + 1) : parts.slice(at);
+    return `https://www.zeffy.com/embed/${rest.join("/")}`;
+  } catch {
+    return null;
+  }
+}
+
+/** The donate card: Zeffy's form when a link is set in content.ts, the pledge form until then. */
 export function DonateForm() {
+  const embed = zeffyForm ? zeffyEmbed(zeffyForm) : null;
+  return embed ? <ZeffyForm embed={embed} /> : <PledgeForm />;
+}
+
+function ZeffyForm({ embed }: { embed: string }) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <div className="rounded-3xl bg-bone p-3 text-espresso shadow-[0_30px_80px_-30px_rgba(23,18,16,0.6)] ring-1 ring-espresso/10 md:p-4">
+      <div className="relative h-[min(1100px,220dvh)] min-h-[720px] overflow-hidden rounded-2xl bg-white">
+        {!loaded && (
+          <div aria-hidden className="absolute inset-0 animate-pulse space-y-4 p-6">
+            <div className="h-10 rounded-full bg-sand" />
+            <div className="h-16 rounded-2xl bg-sand/70" />
+            <div className="h-16 rounded-2xl bg-sand/70" />
+            <div className="h-16 rounded-2xl bg-sand/70" />
+            <div className="h-14 rounded-full bg-sand" />
+          </div>
+        )}
+        <iframe
+          title={`Donate to ${site.name}, form by Zeffy`}
+          src={embed}
+          onLoad={() => setLoaded(true)}
+          allow="payment"
+          className="absolute inset-0 h-full w-full border-0"
+        />
+      </div>
+      <p className="flex items-start gap-2 px-3 pt-4 pb-2 text-xs leading-relaxed text-bark/80">
+        <LockSimpleIcon size={14} weight="bold" className="mt-0.5 shrink-0" />
+        <span>
+          {donate.zeffyNote}{" "}
+          <a href={zeffyForm} target="_blank" rel="noreferrer" className="font-semibold text-espresso underline underline-offset-2">
+            Open the form in a new tab
+          </a>
+        </span>
+      </p>
+    </div>
+  );
+}
+
+function PledgeForm() {
   const [freq, setFreq] = useState<Freq>("once");
   const [amount, setAmount] = useState<number>(donate.tiers[2].amount);
   const [other, setOther] = useState("");

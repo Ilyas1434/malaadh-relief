@@ -299,9 +299,15 @@ export const follow = {
   body: "We film and animate the work as it happens. Follow along on Instagram.",
 };
 
+// Paste the link to the Zeffy donation form here to turn on online giving, for example
+// "https://www.zeffy.com/en-US/donation-form/your-form-name". While it is empty, the donate
+// page shows the "leave your email" pledge form instead.
+export const zeffyForm = "";
+const giving = Boolean(zeffyForm);
+
 export const donate = {
   heading: "Give a family refuge.",
-  body: "Donations go directly to aid. Online giving opens soon.",
+  body: giving ? "Donations go directly to aid." : "Donations go directly to aid. Online giving opens soon.",
   pageHeading: "Your donation goes directly to aid.",
   pageBody:
     "Malaadh Relief gets food, medicine, and basic supplies to families and clinics in places that are hard to reach.",
@@ -320,6 +326,8 @@ export const donate = {
   ],
   status: "Online payments are not live yet. Leave your email and we will let you know when they open.",
   modalTitle: "Donations open soon",
+  // Shown under the Zeffy form once online giving is on.
+  zeffyNote: "Payments are handled by Zeffy, which charges us no fees. Zeffy may suggest a tip to them at checkout. It is optional and you can set it to zero.",
 };
 
 // Search titles and descriptions. Titles get " | Malaadh Relief" added automatically
@@ -447,7 +455,9 @@ export const about = {
     },
     {
       q: "How can I donate?",
-      a: "Online giving opens soon. Leave your email on the donate page and we will tell you when it is live, or write to contact@malaadh.org.",
+      a: giving
+        ? "On the donate page. Payments are handled by Zeffy, which charges us no fees."
+        : "Online giving opens soon. Leave your email on the donate page and we will tell you when it is live, or write to contact@malaadh.org.",
     },
     {
       q: "How can I see the work?",
