@@ -302,7 +302,7 @@ export const follow = {
 // Paste the link to the Zeffy donation form here to turn on online giving, for example
 // "https://www.zeffy.com/en-US/donation-form/your-form-name". While it is empty, the donate
 // page shows the "leave your email" pledge form instead.
-export const zeffyForm = "";
+export const zeffyForm = "https://www.zeffy.com/en-US/donation-form/donate-to-malaadh-relief";
 const giving = Boolean(zeffyForm);
 
 export const donate = {
@@ -326,7 +326,14 @@ export const donate = {
   ],
   status: "Online payments are not live yet. Leave your email and we will let you know when they open.",
   modalTitle: "Donations open soon",
-  coversLabel: "What a gift can cover",
+  coversLabel: "What your gift provides",
+  // Shown on the donate card once online giving is on. No prices, so nothing here can go out of date.
+  gives: [
+    { title: "Food", body: "Staples bought from local shops and handed to families." },
+    { title: "Medical supplies", body: "Prescriptions covered, and medicine clinics cannot get." },
+    { title: "Orphan care", body: "Medicine, cleaning supplies, and formula for orphanages." },
+  ],
+  amountsNote: "Give any amount, one time or monthly.",
   // Shown under the Zeffy form once online giving is on.
   zeffyNote: "Payments are handled by Zeffy, which charges us no fees. Zeffy may suggest a tip to them at checkout. It is optional and you can set it to zero.",
 };

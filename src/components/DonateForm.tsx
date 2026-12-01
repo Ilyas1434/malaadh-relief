@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { HandHeartIcon, LockSimpleIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
+import { BowlFoodIcon, FirstAidKitIcon, HandHeartIcon, HeartIcon, LockSimpleIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
 import { donate, site, zeffyForm } from "@/lib/content";
 
 type Freq = "once" | "monthly";
@@ -27,6 +27,10 @@ export function DonateForm() {
   return embed ? <ZeffyForm embed={embed} /> : <PledgeForm />;
 }
 
+const giveIcons = [BowlFoodIcon, FirstAidKitIcon, HeartIcon];
+// The background of the Zeffy form, so the overlay around it reads as one surface.
+const ZEFFY_BG = "#61250d";
+
 /**
  * Online giving. The card is ours; the checkout is Zeffy's form, opened in an overlay so
  * the donor never leaves the page. What is inside the form (its colour, logo and suggested
@@ -46,18 +50,24 @@ function ZeffyForm({ embed }: { embed: string }) {
     <div className="rounded-3xl bg-bone p-6 text-espresso shadow-[0_30px_80px_-30px_rgba(23,18,16,0.6)] ring-1 ring-espresso/10 md:p-8">
       <p className="text-xs font-bold tracking-[0.14em] text-bark/70 uppercase">{donate.coversLabel}</p>
       <ul className="mt-3 divide-y divide-espresso/10 border-y border-espresso/10">
-        {donate.tiers.map((t) => (
-          <li key={t.amount} className="flex items-baseline gap-4 py-3">
-            <span className="display w-[4.5rem] shrink-0 text-3xl leading-none">${t.amount}</span>
-            <span className="min-w-0">
-              <span className="block font-semibold">{t.label}</span>
-              <span className="block text-sm text-bark">{t.note}</span>
-            </span>
-          </li>
-        ))}
+        {donate.gives.map((g, i) => {
+          const Icon = giveIcons[i];
+          return (
+            <li key={g.title} className="flex items-start gap-4 py-4">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-espresso text-sand-light">
+                <Icon size={22} weight="regular" />
+              </span>
+              <span className="min-w-0">
+                <span className="display block text-2xl leading-none">{g.title}</span>
+                <span className="mt-1.5 block text-sm leading-relaxed text-bark">{g.body}</span>
+              </span>
+            </li>
+          );
+        })}
       </ul>
+      <p className="mt-5 text-center text-sm font-semibold text-bark">{donate.amountsNote}</p>
 
-      <button type="button" onClick={show} className="btn btn-primary mt-6 h-14 w-full text-base">
+      <button type="button" onClick={show} className="btn btn-primary mt-3 h-14 w-full text-base">
         <HandHeartIcon size={20} weight="fill" />
         Donate now
       </button>
@@ -73,7 +83,7 @@ function ZeffyForm({ embed }: { embed: string }) {
         onClick={(e) => e.target === dialog.current && dialog.current?.close()}
         className="m-0 h-[100dvh] max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-ink/75 backdrop:backdrop-blur-sm open:flex sm:m-auto sm:h-[min(56rem,calc(100dvh-3rem))] sm:w-[min(34rem,calc(100vw-3rem))]"
       >
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-bone sm:rounded-3xl sm:shadow-[0_40px_120px_-30px_rgba(0,0,0,0.8)]">
+        <div style={{ backgroundColor: ZEFFY_BG }} className="flex min-h-0 flex-1 flex-col overflow-hidden sm:rounded-3xl sm:shadow-[0_40px_120px_-30px_rgba(0,0,0,0.8)]">
           <div className="flex items-center justify-between gap-4 bg-espresso px-5 py-3 text-sand-light">
             <p className="display text-2xl">Donate to {site.name}</p>
             <button
@@ -85,14 +95,17 @@ function ZeffyForm({ embed }: { embed: string }) {
               <XIcon size={18} weight="bold" />
             </button>
           </div>
-          <div className="relative min-h-0 flex-1 bg-white">
+          <div className="relative min-h-0 flex-1">
             {!loaded && (
               <div aria-hidden className="absolute inset-0 animate-pulse space-y-4 p-6">
-                <div className="h-10 rounded-full bg-sand" />
-                <div className="h-16 rounded-2xl bg-sand/70" />
-                <div className="h-16 rounded-2xl bg-sand/70" />
-                <div className="h-16 rounded-2xl bg-sand/70" />
-                <div className="h-14 rounded-full bg-sand" />
+                <div className="h-12 rounded-xl bg-sand/15" />
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="h-11 rounded-lg bg-sand/15" />
+                  <div className="h-11 rounded-lg bg-sand/15" />
+                  <div className="h-11 rounded-lg bg-sand/15" />
+                  <div className="h-11 rounded-lg bg-sand/15" />
+                </div>
+                <div className="h-12 rounded-lg bg-sand/25" />
               </div>
             )}
             {open && (
@@ -105,9 +118,9 @@ function ZeffyForm({ embed }: { embed: string }) {
               />
             )}
           </div>
-          <p className="bg-bone px-5 py-2.5 text-center text-xs text-bark/80">
+          <p className="px-5 py-3 text-center text-xs text-sand/70">
             Trouble with the form?{" "}
-            <a href={zeffyForm} target="_blank" rel="noreferrer" className="font-semibold text-espresso underline underline-offset-2">
+            <a href={zeffyForm} target="_blank" rel="noreferrer" className="font-semibold text-sand-light underline underline-offset-2">
               Open it in a new tab
             </a>
           </p>
