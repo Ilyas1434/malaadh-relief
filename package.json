@@ -10,7 +10,8 @@
     "video:add": "node scripts/add-video.mjs",
     "video:organize": "node scripts/organize-videos.mjs",
     "video:covers": "node scripts/video-covers/build.mjs",
-    "admin:setup": "node scripts/admin-setup.mjs"
+    "admin:setup": "node scripts/admin-setup.mjs",
+    "zeffy:setup": "node scripts/zeffy-setup.mjs"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
