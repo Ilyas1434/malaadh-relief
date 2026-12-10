@@ -14,14 +14,3 @@ export function github(path: string, init: RequestInit = {}) {
     },
   });
 }
-
-/** Only files in our own upload store, under uploads/. */
-export function isOurUpload(url: unknown): url is string {
-  if (typeof url !== "string") return false;
-  try {
-    const u = new URL(url);
-    return u.protocol === "https:" && u.hostname.endsWith(".public.blob.vercel-storage.com") && u.pathname.startsWith("/uploads/");
-  } catch {
-    return false;
-  }
-}

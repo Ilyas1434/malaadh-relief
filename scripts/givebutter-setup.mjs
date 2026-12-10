@@ -5,12 +5,8 @@
 //
 // Paste a Givebutter API key when asked (Givebutter dashboard: Settings, Integrations, API).
 // What you paste is not shown, saved to a file, or written to your shell history. It is
-// checked with Givebutter, stored in the live site's settings on Vercel, and the site is republished.
-import { execFileSync } from "node:child_process";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+// checked with Givebutter and stored in the live site's settings on Cloudflare.
+import { setSecrets } from "./cloudflare-secrets.mjs";
 
 function askHidden(question) {
   return new Promise((resolve) => {
@@ -64,20 +60,9 @@ if (!res.ok) {
 console.log("Givebutter accepted the key.");
 
 try {
-  execFileSync("vercel", ["env", "rm", "GIVEBUTTER_API_KEY", "production", "--yes"], { cwd: root, stdio: "ignore" });
-} catch {}
-try {
-  execFileSync("vercel", ["env", "add", "GIVEBUTTER_API_KEY", "production", "--sensitive"], { cwd: root, input: key, stdio: ["pipe", "ignore", "inherit"] });
-} catch {
-  console.error("Could not save the key to Vercel. Run `vercel login`, then run this again.");
+  setSecrets({ GIVEBUTTER_API_KEY: key });
+} catch (error) {
+  console.error(error.message);
   process.exit(1);
 }
-console.log("Saved to the site's settings.");
-
-// Settings only reach the live site when it is published again.
-try {
-  execFileSync("vercel", ["redeploy", "malaadh.org", "--target", "production"], { cwd: root, stdio: "inherit" });
-  console.log("Done. Open the admin portal and the Donations list will fill in.");
-} catch {
-  console.log("Saved. Publish the site once more (push any change) for it to take effect.");
-}
+console.log("Done. Open the admin portal and the Donations list will fill in.");

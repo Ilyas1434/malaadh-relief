@@ -1,6 +1,7 @@
-import { del } from "@vercel/blob";
 import { json, signedIn } from "@/lib/admin/auth";
-import { github, isOurUpload } from "@/lib/admin/github";
+import { github } from "@/lib/admin/github";
+import { remove } from "@/lib/admin/store";
+import { isUploadKey } from "@/lib/admin/uploads";
 
 type Run = { name: string; status: string; conclusion: string | null };
 
@@ -18,7 +19,7 @@ export async function GET(request: Request) {
   if (!run) return json({ state: "queued" });
   if (run.status !== "completed") return json({ state: "working" });
 
-  const upload = params.get("url");
-  if (isOurUpload(upload)) await del(upload).catch(() => {});
+  const upload = params.get("key");
+  if (isUploadKey(upload)) await remove([upload]).catch(() => {});
   return json({ state: run.conclusion === "success" ? "done" : "failed" });
 }

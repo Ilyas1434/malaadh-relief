@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { json, sameOrigin, signedIn } from "@/lib/admin/auth";
-import { github, isOurUpload } from "@/lib/admin/github";
+import { github } from "@/lib/admin/github";
+import { exists } from "@/lib/admin/store";
+import { isUploadKey, link } from "@/lib/admin/uploads";
 import { series } from "@/lib/videos";
 
 /**
@@ -9,10 +11,11 @@ import { series } from "@/lib/videos";
  */
 export async function POST(request: Request) {
   if (!sameOrigin(request) || !signedIn(request)) return json({ error: "Sign in first." }, 401);
-  const body = (await request.json().catch(() => null)) as { url?: unknown; title?: unknown; series?: unknown; newSeries?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { key?: unknown; title?: unknown; series?: unknown; newSeries?: unknown } | null;
   const title = typeof body?.title === "string" ? body.title.replace(/\s+/g, " ").trim() : "";
   if (title.length < 1 || title.length > 80) return json({ error: "Give the video a title of up to 80 characters." }, 400);
-  if (!isOurUpload(body?.url)) return json({ error: "That upload was not recognised." }, 400);
+  const key = body?.key;
+  if (!isUploadKey(key) || !(await exists(key))) return json({ error: "That upload was not recognised." }, 400);
 
   // Which collection it joins: one that exists, a new one named here, or (neither given) the last one.
   let collection: { series?: string; series_title?: string } = {};
@@ -30,7 +33,7 @@ export async function POST(request: Request) {
   const id = randomBytes(6).toString("hex");
   const started = await github("/dispatches", {
     method: "POST",
-    body: JSON.stringify({ event_type: "add-video", client_payload: { id, url: body.url, title, ...collection } }),
+    body: JSON.stringify({ event_type: "add-video", client_payload: { id, url: link(new URL(request.url).origin, key), title, ...collection } }),
   });
   if (!started.ok) return json({ error: "Could not start publishing. Try again in a minute." }, 502);
   return json({ id });

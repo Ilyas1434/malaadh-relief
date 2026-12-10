@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import calligraphy from "../../public/brand/calligraphy.svg";
+import { rawText } from "@/lib/raw";
 import { site } from "@/lib/content";
 
 export const alt = "Malaadh Relief. Refuge, delivered by hand.";
@@ -9,7 +9,7 @@ export const contentType = "image/png";
 
 // The share card: the calligraphy mark beside the name, in the site's sand and espresso.
 export default async function Image() {
-  const svg = (await readFile(join(process.cwd(), "public/brand/calligraphy.svg"), "utf8")).replace(/currentColor/g, "#2b1d14");
+  const svg = rawText(calligraphy).replace(/currentColor/g, "#2b1d14");
   const mark = `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
   return new ImageResponse(
     (

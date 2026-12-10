@@ -6,6 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
     "lint": "eslint",
     "video:add": "node scripts/add-video.mjs",
     "video:organize": "node scripts/organize-videos.mjs",
@@ -14,8 +17,8 @@
     "givebutter:setup": "node scripts/givebutter-setup.mjs"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "^1.20.20",
     "@phosphor-icons/react": "^2.1.10",
-    "@vercel/blob": "^2.9.0",
     "motion": "^14.12.0",
     "next": "16.4.6",
     "qrcode": "^1.5.4",
@@ -23,15 +26,18 @@
     "react-dom": "19.3.0"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261208.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vercel/blob": "^2.9.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.172.1"
   },
   "packageManager": "pnpm@11.27.1"
 }

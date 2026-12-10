@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { del, list, put } from "@vercel/blob";
+import * as store from "./store";
 
 /**
  * QR codes and what happens after someone scans one.
@@ -8,7 +8,7 @@ import { del, list, put } from "@vercel/blob";
  * /q/<code>, which opens the donate page. The donate page reports two things back, with
  * nothing about the visitor attached: that the page was opened from that code (a scan),
  * and that "Donate now" was pressed (a click). Each report is one small marker in the
- * upload store, and the numbers are counted from the markers.
+ * admin store, and the numbers are counted from the markers.
  */
 
 export type Kind = "scan" | "click";
@@ -21,29 +21,12 @@ const EVENTS = "qr/events/";
 // A ceiling on how many markers are read when counting, so a flood cannot stall the page.
 const MAX_EVENTS = 20_000;
 
-// Without the upload store (local development with no token) everything lives in memory.
-const stored = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
-const localCodes: Code[] = [];
-const localEvents: { code: string; kind: Kind; at: number }[] = [];
-
-async function all(prefix: string, max: number) {
-  const out: { pathname: string; url: string; uploadedAt: Date }[] = [];
-  let cursor: string | undefined;
-  do {
-    const page = await list({ prefix, limit: 1000, cursor });
-    out.push(...page.blobs);
-    cursor = page.hasMore ? page.cursor : undefined;
-  } while (cursor && out.length < max);
-  return out;
-}
-
 export async function codes(): Promise<Code[]> {
-  if (!stored()) return [...localCodes];
-  const blobs = await all(CODES, 500);
+  const items = await store.list(CODES, 500);
   const read = await Promise.all(
-    blobs.map(async (b) => {
+    items.map(async (i) => {
       try {
-        return (await (await fetch(b.url, { cache: "no-store" })).json()) as Code;
+        return JSON.parse((await store.get(i.key)) ?? "null") as Code | null;
       } catch {
         return null;
       }
@@ -53,10 +36,7 @@ export async function codes(): Promise<Code[]> {
 }
 
 export async function exists(code: string) {
-  if (!CODE.test(code)) return false;
-  if (!stored()) return localCodes.some((c) => c.code === code);
-  const { blobs } = await list({ prefix: `${CODES}${code}.json`, limit: 1 });
-  return blobs.length > 0;
+  return CODE.test(code) && store.exists(`${CODES}${code}.json`);
 }
 
 export async function create(label: string): Promise<Code> {
@@ -64,39 +44,27 @@ export async function create(label: string): Promise<Code> {
   const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
   const code = Array.from(randomBytes(6), (b) => alphabet[b % alphabet.length]).join("");
   const made: Code = { code, label, created: Date.now() };
-  if (!stored()) localCodes.push(made);
-  else await put(`${CODES}${code}.json`, JSON.stringify(made), { access: "public", addRandomSuffix: false, contentType: "application/json" });
+  await store.put(`${CODES}${code}.json`, JSON.stringify(made), "application/json");
   return made;
 }
 
 /** Removes a code and everything counted for it. A printed copy of it stops counting but still opens the donate page. */
 export async function remove(code: string) {
   if (!CODE.test(code)) return;
-  if (!stored()) {
-    localCodes.splice(0, localCodes.length, ...localCodes.filter((c) => c.code !== code));
-    localEvents.splice(0, localEvents.length, ...localEvents.filter((e) => e.code !== code));
-    return;
-  }
-  const blobs = [...(await all(`${CODES}${code}.json`, 10)), ...(await all(`${EVENTS}${code}/`, MAX_EVENTS))];
-  for (let i = 0; i < blobs.length; i += 500) await del(blobs.slice(i, i + 500).map((b) => b.url));
+  const events = await store.list(`${EVENTS}${code}/`, MAX_EVENTS);
+  await store.remove([`${CODES}${code}.json`, ...events.map((e) => e.key)]);
 }
 
 export async function record(code: string, kind: Kind) {
-  if (!stored()) {
-    localEvents.push({ code, kind, at: Date.now() });
-    return;
-  }
-  await put(`${EVENTS}${code}/${kind}/${Date.now()}.txt`, "1", { access: "public", addRandomSuffix: true, contentType: "text/plain" });
+  await store.put(`${EVENTS}${code}/${kind}/${Date.now()}-${store.tail()}.txt`, "1", "text/plain");
 }
 
 export async function stats(): Promise<CodeStats[]> {
   const list = await codes();
-  const events = stored()
-    ? (await all(EVENTS, MAX_EVENTS)).map((b) => {
-        const [code, kind] = b.pathname.slice(EVENTS.length).split("/");
-        return { code, kind: kind as Kind, at: b.uploadedAt.getTime() };
-      })
-    : localEvents;
+  const events = (await store.list(EVENTS, MAX_EVENTS)).map((e) => {
+    const [code, kind] = e.key.slice(EVENTS.length).split("/");
+    return { code, kind: kind as Kind, at: e.at };
+  });
   return list.map((c) => {
     const mine = events.filter((e) => e.code === c.code);
     const scans = mine.filter((e) => e.kind === "scan");

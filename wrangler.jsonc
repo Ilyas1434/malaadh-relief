@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The site runs on Cloudflare Workers. OpenNext turns the Next.js build into this Worker.
+  "name": "malaadh-relief",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-10",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "malaadh-relief"
+    }
+  ],
+  "r2_buckets": [
+    // Admin portal storage: QR codes and their counts, Tech logins (encrypted), sign-in
+    // lockout markers, and videos while they are being uploaded. Private: nothing in it is
+    // served to visitors directly.
+    {
+      "binding": "STORE",
+      "bucket_name": "malaadh-store"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  },
+  "upload_source_maps": true
+}

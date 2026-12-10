@@ -15,8 +15,6 @@ import { JsonLd } from "@/components/JsonLd";
 import { programs, seo, places, sudan, sudanStats } from "@/lib/content";
 import { breadcrumbLd, pageMeta, webPageLd } from "@/lib/seo";
 
-export const instant = false;
-
 export function generateStaticParams() {
   return places.filter((s) => s.status === "active").map((s) => ({ slug: s.slug }));
 }

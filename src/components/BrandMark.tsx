@@ -1,5 +1,9 @@
-import fs from "node:fs";
-import path from "node:path";
+// Bundled into the code as strings at build time: the site's server has no disk to read them from.
+import layers from "../../public/brand/layers.json";
+import calligraphy from "../../public/brand/calligraphy.svg";
+import handLeft from "../../public/brand/hand-left.svg";
+import handRight from "../../public/brand/hand-right.svg";
+import { rawText as svg } from "@/lib/raw";
 
 export type LayerBox = { x: number; y: number; w: number; h: number };
 export type BrandLayers = {
@@ -7,22 +11,19 @@ export type BrandLayers = {
   layers: { calligraphy: LayerBox; "hand-left": LayerBox; "hand-right": LayerBox };
 };
 
-const dir = path.join(process.cwd(), "public", "brand");
-const read = (f: string) => fs.readFileSync(path.join(dir, f), "utf8").trim();
-
 export function loadBrand() {
   return {
-    layers: JSON.parse(read("layers.json")) as BrandLayers,
+    layers: layers as BrandLayers,
     svgs: {
-      calligraphy: read("calligraphy.svg"),
-      handLeft: read("hand-left.svg"),
-      handRight: read("hand-right.svg"),
+      calligraphy: svg(calligraphy),
+      handLeft: svg(handLeft),
+      handRight: svg(handRight),
     },
   };
 }
 
 /** Small inline calligraphy mark for nav/footer. Server-only. */
 export function CalligraphyMark({ className = "" }: { className?: string }) {
-  const svg = read("calligraphy.svg").replace("<svg", `<svg class="h-full w-auto" aria-hidden="true"`);
-  return <span className={className} dangerouslySetInnerHTML={{ __html: svg }} />;
+  const mark = svg(calligraphy).replace("<svg", `<svg class="h-full w-auto" aria-hidden="true"`);
+  return <span className={className} dangerouslySetInnerHTML={{ __html: mark }} />;
 }

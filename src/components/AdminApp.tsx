@@ -1,6 +1,5 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { upload } from "@vercel/blob/client";
 import { ArrowDownIcon, ArrowSquareOutIcon, ArrowUpIcon, CheckIcon, PlusIcon, FilmSlateIcon, SignOutIcon, UploadSimpleIcon, WarningIcon } from "@phosphor-icons/react/dist/ssr";
 import { clock, type Series, type Video } from "@/lib/videos";
 import { places } from "@/lib/places";
@@ -8,7 +7,7 @@ import { AdminGiving } from "./AdminGiving";
 import { AdminLogins } from "./AdminLogins";
 
 type Session = { signedIn: false; ready: boolean } | { signedIn: true; ready: boolean; videos: Video[]; series: Series[] };
-type Job = { id: string; url: string; title: string; part: number; count: number; started: number };
+type Job = { id: string; key?: string; title: string; part: number; count: number; started: number };
 type Phase = "uploading" | "preparing" | "publishing" | "live" | "failed";
 
 const SITE = "https://malaadh.org";
@@ -24,6 +23,51 @@ const savedJob = (): Job | null => {
 };
 const post = (path: string, body?: unknown) =>
   fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body ?? {}) });
+
+type Part = { partNumber: number; etag: string };
+
+/** Sends one part of a video, reporting bytes sent so far. Tries up to three times. */
+function sendPart(url: string, chunk: Blob, onSent: (bytes: number) => void, tries = 3): Promise<Part> {
+  return new Promise<Part>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url);
+    xhr.upload.onprogress = (e) => onSent(e.loaded);
+    xhr.onload = () => {
+      try {
+        const body = JSON.parse(xhr.responseText) as Partial<Part> & { error?: string };
+        if (xhr.status === 200 && body.etag && body.partNumber) resolve(body as Part);
+        else reject(new Error(body.error ?? "Upload failed."));
+      } catch {
+        reject(new Error("Upload failed."));
+      }
+    };
+    xhr.onerror = () => reject(new Error("The connection dropped. Try again."));
+    xhr.send(chunk);
+  }).catch((e) => (tries > 1 ? sendPart(url, chunk, onSent, tries - 1) : Promise.reject(e)));
+}
+
+/** Sends a video to the admin store in parts and returns where it was saved. */
+async function sendVideo(file: File, onPercent: (percent: number) => void): Promise<string> {
+  const res = await post("/admin/api/upload", { action: "start", name: file.name, size: file.size, type: file.type || "video/mp4" });
+  const started = (await res.json()) as { key?: string; uploadId?: string; partSize?: number; error?: string };
+  if (!res.ok || !started.key || !started.uploadId || !started.partSize) throw new Error(started.error ?? "Could not start the upload.");
+  const { key, uploadId, partSize } = started;
+  const base = `/admin/api/upload?key=${encodeURIComponent(key)}&uploadId=${encodeURIComponent(uploadId)}`;
+  try {
+    const parts: Part[] = [];
+    for (let i = 0; i * partSize < file.size; i++) {
+      const chunk = file.slice(i * partSize, (i + 1) * partSize);
+      parts.push(await sendPart(`${base}&part=${i + 1}`, chunk, (sent) => onPercent(Math.min(99, Math.round(((i * partSize + sent) / file.size) * 100)))));
+    }
+    const done = await post("/admin/api/upload", { action: "finish", key, uploadId, parts });
+    if (!done.ok) throw new Error(((await done.json().catch(() => ({}))) as { error?: string }).error ?? "Upload failed.");
+    onPercent(100);
+    return key;
+  } catch (e) {
+    void post("/admin/api/upload", { action: "abort", key, uploadId });
+    throw e;
+  }
+}
 
 const field =
   "mt-1.5 h-12 w-full rounded-xl border border-bark/25 bg-bone px-4 text-base text-espresso outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-bark/45 focus:border-espresso focus:ring-2 focus:ring-clay/40";
@@ -165,7 +209,7 @@ function Dashboard({ session, refresh }: { session: Extract<Session, { signedIn:
       if (stopped) return;
       if (Date.now() - job.started > 20 * 60_000) return fail("This is taking too long. Try again, or ask Sameer to check.");
       try {
-        const res = await fetch(`/admin/api/status?id=${job.id}&url=${encodeURIComponent(job.url)}`, { cache: "no-store" });
+        const res = await fetch(`/admin/api/status?id=${job.id}&key=${encodeURIComponent(job.key ?? "")}`, { cache: "no-store" });
         const { state } = (await res.json()) as { state?: string };
         if (stopped) return;
         if (state === "failed") return fail("The video could not be prepared. Check that the file plays, then try again.");
@@ -195,17 +239,11 @@ function Dashboard({ session, refresh }: { session: Extract<Session, { signedIn:
     setPercent(0);
     setPhase("uploading");
     try {
-      const name = file.name.replace(/[^\w.-]+/g, "-").slice(-80) || "video.mp4";
-      const blob = await upload(`uploads/${name}`, file, {
-        access: "public",
-        handleUploadUrl: "/admin/api/upload",
-        multipart: file.size > 20 * 1024 * 1024,
-        onUploadProgress: ({ percentage }) => setPercent(Math.round(percentage)),
-      });
-      const res = await post("/admin/api/publish", { url: blob.url, title: title.trim(), ...(current ? { series: current.id } : { newSeries: collectionName }) });
+      const key = await sendVideo(file, setPercent);
+      const res = await post("/admin/api/publish", { key, title: title.trim(), ...(current ? { series: current.id } : { newSeries: collectionName }) });
       const body = (await res.json()) as { id?: string; error?: string };
       if (!res.ok || !body.id) throw new Error(body.error ?? "Could not start publishing.");
-      const started: Job = { id: body.id, url: blob.url, title: title.trim(), part: nextPart, count: session.videos.length, started: Date.now() };
+      const started: Job = { id: body.id, key, title: title.trim(), part: nextPart, count: session.videos.length, started: Date.now() };
       localStorage.setItem(JOB_KEY, JSON.stringify(started));
       setPhase("preparing");
       setJob(started);

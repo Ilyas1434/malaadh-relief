@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from "node:crypto";
-import { del, list, put } from "@vercel/blob";
+import * as store from "./store";
 
 /**
  * Tech logins: every account Malaadh runs on, kept in one place for whoever looks after it.
@@ -33,10 +33,6 @@ export const MAX_LOGINS = 200;
 const PREFIX = "vault/logins-";
 const AAD = Buffer.from("malaadh-tech-logins-v1");
 
-// Without the upload store (local development) the list lives in memory.
-const stored = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
-let local: Login[] = [];
-
 function key(): Buffer | null {
   const raw = process.env.ADMIN_VAULT_KEY ?? "";
   const k = Buffer.from(raw, "base64url");
@@ -66,33 +62,25 @@ function open(text: string): Login[] {
   return JSON.parse(plain.toString("utf8")) as Login[];
 }
 
+/** Saved copies, newest first. Normally there is one; older ones are cleared after each save. */
 async function copies() {
-  const { blobs } = await list({ prefix: PREFIX, limit: 100 });
-  return blobs.sort((a, b) => b.uploadedAt.getTime() - a.uploadedAt.getTime());
+  return (await store.list(PREFIX, 100)).sort((a, b) => b.at - a.at);
 }
 
 export async function load(): Promise<Login[]> {
-  if (!stored()) return local.map((l) => ({ ...l }));
   const [latest] = await copies();
   if (!latest) return [];
-  const res = await fetch(latest.url, { cache: "no-store" });
-  if (!res.ok) throw new Error("Could not read the saved logins.");
-  return open(await res.text());
+  const text = await store.get(latest.key);
+  if (text === null) throw new Error("Could not read the saved logins.");
+  return open(text);
 }
 
-/**
- * Saves the whole list. Each save is a new file under an unguessable name, and the older
- * ones are then deleted, so a cached copy of an old file is never served in its place.
- */
+/** Saves the whole list as a new copy, then deletes the older copies. */
 export async function save(logins: Login[]) {
-  const sealed = seal(logins);
-  if (!stored()) {
-    local = logins.map((l) => ({ ...l }));
-    return;
-  }
-  const made = await put(`${PREFIX}${Date.now()}.json`, sealed, { access: "public", addRandomSuffix: true, contentType: "application/json" });
-  const old = (await copies()).filter((b) => b.url !== made.url);
-  if (old.length) await del(old.map((b) => b.url)).catch(() => {});
+  const key = `${PREFIX}${Date.now()}-${store.tail()}.json`;
+  await store.put(key, seal(logins), "application/json");
+  const old = (await copies()).filter((c) => c.key !== key);
+  if (old.length) await store.remove(old.map((c) => c.key)).catch(() => {});
 }
 
 export const toRow = ({ password, ...rest }: Login): LoginRow => ({ ...rest, hasPassword: password.length > 0 });
@@ -103,8 +91,7 @@ export const newId = () => randomUUID();
 export const STARTERS: { service: string; url: string }[] = [
   { service: "Admin portal", url: "https://admin.malaadh.org" },
   { service: "GitHub (website code)", url: "https://github.com/login" },
-  { service: "Vercel (website hosting)", url: "https://vercel.com/login" },
-  { service: "Cloudflare (domain and email)", url: "https://dash.cloudflare.com/login" },
+  { service: "Cloudflare (website hosting, domain and email)", url: "https://dash.cloudflare.com/login" },
   { service: "Google (Drive / Workspace)", url: "https://accounts.google.com" },
   { service: "Givebutter (donations)", url: "https://givebutter.com" },
   { service: "Zeffy (donations)", url: "https://www.zeffy.com" },

@@ -11,8 +11,6 @@ import { videos } from "@/lib/videos";
 
 type Params = { slug?: string[] };
 
-export const instant = false;
-
 // One route serves both the library (/watch) and a single video (/watch/part-3), so
 // opening and closing a video never reloads the page.
 export function generateStaticParams() {

@@ -15,8 +15,6 @@ import { breadcrumbLd, pageMeta, webPageLd } from "@/lib/seo";
 
 type Params = { slug: string };
 
-export const instant = false;
-
 export function generateStaticParams() {
   return programs.map((p) => ({ slug: p.slug }));
 }

@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 const nextConfig: NextConfig = {
   /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  cacheComponents: false,
+  partialPrefetching: false,
   // admin.malaadh.org opens straight onto the admin portal.
   async rewrites() {
     return {
@@ -27,6 +28,12 @@ const nextConfig: NextConfig = {
   },
   turbopack: {
     rules: {
+      // The brand SVGs are imported as text and drawn inline (BrandMark, the share image).
+      // On Cloudflare the server has no disk to read public/ from at request time.
+      "*.svg": {
+        condition: { path: /^public\/brand\// },
+        type: "raw",
+      },
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
@@ -36,3 +43,6 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+// Lets `next dev` use local copies of the Cloudflare bindings (the R2 store).
+initOpenNextCloudflareForDev();

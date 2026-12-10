@@ -50,8 +50,8 @@ jobs:
 
       - name: Fetch the upload
         run: |
-          # From the portal, only files in the site's own upload store are accepted.
-          if [ "$GITHUB_EVENT_NAME" = "repository_dispatch" ] && ! [[ "$VIDEO_URL" =~ ^https://[a-z0-9]+\.public\.blob\.vercel-storage\.com/uploads/[A-Za-z0-9._-]+$ ]]; then
+          # From the portal, only the site's own signed download links are accepted.
+          if [ "$GITHUB_EVENT_NAME" = "repository_dispatch" ] && ! [[ "$VIDEO_URL" =~ ^https://([a-z0-9-]+\.)?malaadh\.org/admin/api/upload/file\?key=uploads%2F[A-Za-z0-9._-]+\&exp=[0-9]+\&sig=[A-Za-z0-9_-]+$ ]]; then
             echo "Not an upload from the portal."; exit 1
           fi
           curl --fail --silent --show-error --location --proto '=https' --max-filesize 2200000000 "$VIDEO_URL" --output "$RUNNER_TEMP/upload.mp4"

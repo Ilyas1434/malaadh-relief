@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Set up sign-in for the admin portal.
 //
-//   pnpm admin:setup            set the live site's password and tokens (stored in Vercel)
+//   pnpm admin:setup            set the live site's password and tokens (stored on Cloudflare)
 //   pnpm admin:setup --local    write them to .env.local, for testing on this computer
 //
 // The password is never stored. Only a scrypt hash of it is, and what you type here is not
@@ -10,11 +10,11 @@
 // It also creates ADMIN_VAULT_KEY, the key the "Tech logins" list is encrypted with, the
 // first time only. Running this again changes the password but never that key: a new key
 // would make the saved logins unreadable.
-import { execFileSync } from "node:child_process";
 import { randomBytes, scryptSync } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { secretNames, setSecrets } from "./cloudflare-secrets.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const local = process.argv.includes("--local");
@@ -90,26 +90,12 @@ const token = process.env.ADMIN_SETUP_PASSWORD
 if (token) settings.GITHUB_DISPATCH_TOKEN = token;
 
 // The Tech logins key, only if the live site does not have one yet.
-let names = "";
 try {
-  names = execFileSync("vercel", ["env", "ls", "production"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-} catch {
-  console.error("Could not list the live site's settings. Is the Vercel command signed in?");
+  if (!secretNames().has("ADMIN_VAULT_KEY")) settings.ADMIN_VAULT_KEY = newVaultKey();
+  setSecrets(settings);
+} catch (error) {
+  console.error(error.message);
   process.exit(1);
 }
-if (!/\bADMIN_VAULT_KEY\b/.test(names)) settings.ADMIN_VAULT_KEY = newVaultKey();
-
-for (const [name, value] of Object.entries(settings)) {
-  try {
-    execFileSync("vercel", ["env", "rm", name, "production", "--yes"], { cwd: root, stdio: "ignore" });
-  } catch {}
-  execFileSync("vercel", ["env", "add", name, "production", "--sensitive"], { cwd: root, input: value, stdio: ["pipe", "ignore", "inherit"] });
-  console.log(`Set ${name}`);
-}
-// Settings only reach the live site when it is published again.
-try {
-  execFileSync("vercel", ["redeploy", "malaadh-relief.vercel.app", "--target", "production"], { cwd: root, stdio: "inherit" });
-  console.log("Done. The portal is ready.");
-} catch {
-  console.log("Saved. Publish the site once more (push any change) for the settings to take effect.");
-}
+for (const name of Object.keys(settings)) console.log(`Set ${name}`);
+console.log("Done. The portal is ready.");
