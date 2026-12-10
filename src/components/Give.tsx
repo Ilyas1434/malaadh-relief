@@ -1,20 +1,16 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type DetailedHTMLProps, type HTMLAttributes, type ReactNode } from "react";
+import Script from "next/script";
 import { HandHeartIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
-import { donate, site, zeffyForm } from "@/lib/content";
+import { donate, givebutter, site } from "@/lib/content";
 
-/** Zeffy serves an embeddable copy of each form at /embed/<kind>/<name>. */
-export function zeffyEmbed(link: string) {
-  try {
-    const u = new URL(link);
-    if (!/(^|\.)zeffy\.com$/.test(u.hostname)) return null;
-    const parts = u.pathname.split("/").filter(Boolean);
-    const at = parts.findIndex((x) => x === "donation-form" || x === "embed");
-    if (at < 0) return null;
-    const rest = parts[at] === "embed" ? parts.slice(at + 1) : parts.slice(at);
-    return `https://www.zeffy.com/embed/${rest.join("/")}`;
-  } catch {
-    return null;
+// Givebutter's widget library defines this element. It draws the campaign's donation form.
+declare module "react" {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace JSX {
+    interface IntrinsicElements {
+      "givebutter-giving-form": DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> & { campaign: string; "max-width"?: string };
+    }
   }
 }
 
@@ -36,15 +32,15 @@ function report(kind: "scan" | "click") {
   fetch("/api/track", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, kind }), keepalive: true }).catch(() => {});
 }
 
-// The background of the Zeffy form, so the overlay around it reads as one surface.
-const ZEFFY_BG = "#61250d";
-
 const Ctx = createContext<{ show: () => void; anySeen: boolean; report: (id: string, seen: boolean) => void } | null>(null);
 
 /**
  * Online giving. Every donate button on the page opens the same overlay, which holds
- * Zeffy's form, so the donor never leaves the page. What is inside the form (its colour,
- * logo and suggested amounts) is set in the Zeffy dashboard, not here.
+ * Givebutter's form, so the donor never leaves the page. What is inside the form (its colour,
+ * suggested amounts and funds) is set in the Givebutter dashboard, not here.
+ *
+ * Givebutter's script loads with the page, not on first press, because it reads the utm_ tags
+ * a QR code adds to the address and files them with the donation.
  */
 export function GiveProvider({ children }: { children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -58,7 +54,14 @@ export function GiveProvider({ children }: { children: ReactNode }) {
     else seen.current.delete(id);
     setAnySeen(seen.current.size > 0);
   }, []);
-  const embed = zeffyEmbed(zeffyForm);
+  // Measures the form so the placeholder can go once Givebutter has drawn it.
+  const holder = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open || loaded || !holder.current) return;
+    const ro = new ResizeObserver(([e]) => e.contentRect.height > 120 && setLoaded(true));
+    ro.observe(holder.current);
+    return () => ro.disconnect();
+  }, [open, loaded]);
 
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get("q");
@@ -75,13 +78,14 @@ export function GiveProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={{ show, anySeen, report: seeButton }}>
       {children}
+      <Script src={`https://widgets.givebutter.com/latest.umd.cjs?acct=${givebutter.account}`} strategy="afterInteractive" />
       <dialog
         ref={dialog}
         aria-label={`Donate to ${site.name}`}
         onClick={(e) => e.target === dialog.current && dialog.current?.close()}
         className="m-0 h-[100dvh] max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-ink/75 backdrop:backdrop-blur-sm open:flex sm:m-auto sm:h-[min(56rem,calc(100dvh-3rem))] sm:w-[min(34rem,calc(100vw-3rem))]"
       >
-        <div style={{ backgroundColor: ZEFFY_BG }} className="flex min-h-0 flex-1 flex-col overflow-hidden sm:rounded-3xl sm:shadow-[0_40px_120px_-30px_rgba(0,0,0,0.8)]">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white sm:rounded-3xl sm:shadow-[0_40px_120px_-30px_rgba(0,0,0,0.8)]">
           <div className="flex items-center justify-between gap-4 bg-espresso px-5 py-3 text-sand-light">
             <p className="display text-2xl">Donate to {site.name}</p>
             <button
@@ -93,32 +97,27 @@ export function GiveProvider({ children }: { children: ReactNode }) {
               <XIcon size={18} weight="bold" />
             </button>
           </div>
-          <div className="relative min-h-0 flex-1">
+          <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {!loaded && (
               <div aria-hidden className="absolute inset-0 animate-pulse space-y-4 p-6">
-                <div className="h-12 rounded-xl bg-sand/15" />
+                <div className="h-12 rounded-xl bg-espresso/8" />
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="h-11 rounded-lg bg-sand/15" />
-                  <div className="h-11 rounded-lg bg-sand/15" />
-                  <div className="h-11 rounded-lg bg-sand/15" />
-                  <div className="h-11 rounded-lg bg-sand/15" />
+                  <div className="h-11 rounded-lg bg-espresso/8" />
+                  <div className="h-11 rounded-lg bg-espresso/8" />
+                  <div className="h-11 rounded-lg bg-espresso/8" />
+                  <div className="h-11 rounded-lg bg-espresso/8" />
                 </div>
-                <div className="h-12 rounded-lg bg-sand/25" />
+                <div className="h-12 rounded-lg bg-espresso/12" />
               </div>
             )}
-            {open && embed && (
-              <iframe
-                title={`Donate to ${site.name}, form by Zeffy`}
-                src={embed}
-                onLoad={() => setLoaded(true)}
-                allow="payment"
-                className="absolute inset-0 h-full w-full border-0"
-              />
-            )}
+            {/* Mounted on first open and kept, so closing and reopening keeps what the donor typed. */}
+            <div ref={holder} className="relative">
+              {open && <givebutter-giving-form campaign={givebutter.campaign} max-width="100%" />}
+            </div>
           </div>
-          <p className="px-5 py-3 text-center text-xs text-sand/70">
+          <p className="border-t border-espresso/10 px-5 py-3 text-center text-xs text-bark">
             Trouble with the form?{" "}
-            <a href={zeffyForm} target="_blank" rel="noreferrer" className="font-semibold text-sand-light underline underline-offset-2">
+            <a href={givebutter.page} target="_blank" rel="noreferrer" className="font-semibold text-espresso underline underline-offset-2">
               Open it in a new tab
             </a>
           </p>

@@ -11,7 +11,7 @@
     "video:organize": "node scripts/organize-videos.mjs",
     "video:covers": "node scripts/video-covers/build.mjs",
     "admin:setup": "node scripts/admin-setup.mjs",
-    "zeffy:setup": "node scripts/zeffy-setup.mjs"
+    "givebutter:setup": "node scripts/givebutter-setup.mjs"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",

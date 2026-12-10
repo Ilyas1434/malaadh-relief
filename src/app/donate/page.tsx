@@ -14,7 +14,7 @@ import { PledgeForm } from "@/components/DonateForm";
 import { GiveBar, GiveButton, GiveProvider } from "@/components/Give";
 import { CalligraphyMark } from "@/components/BrandMark";
 import { JsonLd } from "@/components/JsonLd";
-import { donate, seo, site, zeffyForm } from "@/lib/content";
+import { donate, givebutter, seo, site } from "@/lib/content";
 import { breadcrumbLd, pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta("/donate", seo.donate.title, seo.donate.description);
@@ -110,7 +110,7 @@ function GivePage() {
         <section className="mx-auto mt-16 flex max-w-xl flex-col items-center text-center md:mt-24">
           <p className="display text-4xl text-sand-light md:text-5xl">{donate.giveAgain}</p>
           <GiveButton className="mt-6 w-full max-w-sm" />
-          <p className="mt-5 text-xs leading-relaxed text-sand/60">{donate.zeffyNote}</p>
+          <p className="mt-5 text-xs leading-relaxed text-sand/60">{donate.givingNote}</p>
         </section>
 
         <FinePrint className="mx-auto mt-16 max-w-xl text-center" />
@@ -160,7 +160,7 @@ export default function DonatePage() {
   return (
     <main className="min-h-[100dvh] overflow-x-clip bg-espresso text-sand">
       <JsonLd data={breadcrumbLd([{ name: "Donate", path: "/donate" }])} />
-      {zeffyForm ? <GivePage /> : <PledgePage />}
+      {givebutter.campaign ? <GivePage /> : <PledgePage />}
     </main>
   );
 }

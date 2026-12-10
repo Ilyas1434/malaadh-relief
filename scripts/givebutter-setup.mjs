@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Connect the admin portal's Donations list to Zeffy.
+// Connect the admin portal's Donations list to Givebutter.
 //
-//   pnpm zeffy:setup
+//   pnpm givebutter:setup
 //
-// Paste a Zeffy API key when asked (Zeffy dashboard: Settings, Integrations). What you
-// paste is not shown, saved to a file, or written to your shell history. It is checked
-// with Zeffy, stored in the live site's settings on Vercel, and the site is republished.
+// Paste a Givebutter API key when asked (Givebutter dashboard: Settings, Integrations, API).
+// What you paste is not shown, saved to a file, or written to your shell history. It is
+// checked with Givebutter, stored in the live site's settings on Vercel, and the site is republished.
 import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,32 +42,32 @@ function askHidden(question) {
   });
 }
 
-const key = await askHidden("Paste the Zeffy API key, then press Enter (it will not show): ");
+const key = await askHidden("Paste the Givebutter API key, then press Enter (it will not show): ");
 if (!key) {
   console.error("Nothing was pasted. Nothing changed.");
   process.exit(1);
 }
 
-const res = await fetch("https://api.zeffy.com/api/v1/campaigns?limit=1", { headers: { authorization: `Bearer ${key}` } }).catch(() => null);
+const res = await fetch("https://api.givebutter.com/v1/campaigns?per_page=1", { headers: { authorization: `Bearer ${key}`, accept: "application/json" } }).catch(() => null);
 if (!res) {
-  console.error("Could not reach Zeffy. Check the internet connection and try again. Nothing changed.");
+  console.error("Could not reach Givebutter. Check the internet connection and try again. Nothing changed.");
   process.exit(1);
 }
 if (res.status === 401) {
-  console.error("Zeffy did not accept that key. Create a new one in Zeffy (Settings, Integrations) and try again. Nothing changed.");
+  console.error("Givebutter did not accept that key. Create a new one in Givebutter (Settings, Integrations, API) and try again. Nothing changed.");
   process.exit(1);
 }
 if (!res.ok) {
-  console.error(`Zeffy answered with an error (${res.status}). Try again in a minute. Nothing changed.`);
+  console.error(`Givebutter answered with an error (${res.status}). Try again in a minute. Nothing changed.`);
   process.exit(1);
 }
-console.log("Zeffy accepted the key.");
+console.log("Givebutter accepted the key.");
 
 try {
-  execFileSync("vercel", ["env", "rm", "ZEFFY_API_KEY", "production", "--yes"], { cwd: root, stdio: "ignore" });
+  execFileSync("vercel", ["env", "rm", "GIVEBUTTER_API_KEY", "production", "--yes"], { cwd: root, stdio: "ignore" });
 } catch {}
 try {
-  execFileSync("vercel", ["env", "add", "ZEFFY_API_KEY", "production", "--sensitive"], { cwd: root, input: key, stdio: ["pipe", "ignore", "inherit"] });
+  execFileSync("vercel", ["env", "add", "GIVEBUTTER_API_KEY", "production", "--sensitive"], { cwd: root, input: key, stdio: ["pipe", "ignore", "inherit"] });
 } catch {
   console.error("Could not save the key to Vercel. Run `vercel login`, then run this again.");
   process.exit(1);

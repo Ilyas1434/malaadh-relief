@@ -17,8 +17,16 @@ type Donation = {
   how: string;
   frequency: string;
   campaign: string;
-  receipt: string;
+  phone: string;
+  fee: number;
+  fund: string;
+  qr: string;
+  notes: string;
 };
+type Donors = { ready: boolean; donations: Donation[]; error?: string; capped?: boolean };
+
+// Givebutter's word for a completed payment, plus spellings it may use. Refunds and failures are left out of totals.
+const isPaid = (d: Donation) => ["succeeded", "completed", "paid"].includes(d.status.toLowerCase());
 
 const SITE = "https://malaadh.org";
 const link = (code: string) => `${SITE}/q/${code}`;
@@ -44,12 +52,30 @@ const pill =
 const field =
   "h-12 w-full rounded-xl border border-bark/25 bg-bone px-4 text-base text-espresso outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-bark/45 focus:border-espresso focus:ring-2 focus:ring-clay/40";
 
-/** QR codes with their scan numbers, then everyone who has donated. */
+/** QR codes with their scan numbers and what they raised, then everyone who has donated. */
 export function AdminGiving() {
+  const [data, setData] = useState<Donors | null>(null);
+  const load = useCallback(async () => {
+    const res = await fetch("/admin/api/donors", { cache: "no-store" });
+    setData(res.ok ? await res.json() : { ready: true, donations: [], error: "Could not load donations. Reload the page." });
+  }, []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- first load of data from the server
+    void load();
+  }, [load]);
+
+  // What each QR code raised: donations that arrived through /q/<code>.
+  const gifts = new Map<string, { count: number; amount: number }>();
+  for (const d of data?.donations ?? []) {
+    if (!d.qr || !isPaid(d)) continue;
+    const g = gifts.get(d.qr) ?? { count: 0, amount: 0 };
+    gifts.set(d.qr, { count: g.count + 1, amount: g.amount + d.amount });
+  }
+
   return (
     <>
-      <QrCodes />
-      <Donors />
+      <QrCodes gifts={data?.ready ? gifts : null} />
+      <DonorList data={data} load={load} />
     </>
   );
 }
@@ -63,7 +89,9 @@ function Figure({ label, value }: { label: string; value: string }) {
   );
 }
 
-function QrCodes() {
+type Gifts = Map<string, { count: number; amount: number }> | null;
+
+function QrCodes({ gifts }: { gifts: Gifts }) {
   const [codes, setCodes] = useState<CodeStats[] | null>(null);
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
@@ -98,6 +126,7 @@ function QrCodes() {
 
   const scans = codes?.reduce((n, c) => n + c.scans, 0) ?? 0;
   const clicks = codes?.reduce((n, c) => n + c.clicks, 0) ?? 0;
+  const raised = gifts ? [...gifts.values()].reduce((n, g) => n + g.amount, 0) : null;
 
   return (
     <section className="mt-10 rounded-3xl bg-sand-light p-6 ring-1 ring-bark/10 md:p-8">
@@ -106,7 +135,7 @@ function QrCodes() {
           <h2 className="display text-4xl">QR codes</h2>
           <p className="mt-2 max-w-[60ch] text-sm leading-relaxed text-bark">
             Make one for each event or flyer. A scan is counted when someone opens the donate page from the code, and a press when they then tap
-            &ldquo;Donate now&rdquo;. Nothing about the person is recorded.
+            &ldquo;Donate now&rdquo;. Nothing about the person is recorded. Donations made after a scan are matched to the code by Givebutter.
           </p>
         </div>
         <button type="button" onClick={load} aria-label="Refresh the numbers" className="grid size-10 shrink-0 place-items-center rounded-full border border-bark/25 transition-[background-color,transform] duration-150 hover:bg-espresso/6 active:scale-95">
@@ -114,10 +143,11 @@ function QrCodes() {
         </button>
       </div>
 
-      <div className="mt-6 grid grid-cols-3 gap-3">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Figure label="Scans" value={String(scans)} />
         <Figure label="Pressed Donate now" value={String(clicks)} />
         <Figure label="Of scans, pressed" value={percent(clicks, scans)} />
+        <Figure label="Given after a scan" value={raised === null ? "–" : money(raised, "USD")} />
       </div>
 
       <form
@@ -148,7 +178,7 @@ function QrCodes() {
       ) : (
         <ul className="mt-6 space-y-3">
           {codes.map((c) => (
-            <QrRow key={c.code} c={c} busy={busy} onDelete={() => drop(c)} />
+            <QrRow key={c.code} c={c} gave={gifts ? (gifts.get(c.code) ?? { count: 0, amount: 0 }) : null} busy={busy} onDelete={() => drop(c)} />
           ))}
         </ul>
       )}
@@ -156,7 +186,7 @@ function QrCodes() {
   );
 }
 
-function QrRow({ c, busy, onDelete }: { c: CodeStats; busy: boolean; onDelete: () => void }) {
+function QrRow({ c, gave, busy, onDelete }: { c: CodeStats; gave: { count: number; amount: number } | null; busy: boolean; onDelete: () => void }) {
   const [svg, setSvg] = useState("");
   useEffect(() => {
     QRCode.toString(link(c.code), { type: "svg", margin: 2, errorCorrectionLevel: "M", color: { dark: "#2b1d14", light: "#ffffff" } }).then(setSvg, () => {});
@@ -184,6 +214,14 @@ function QrRow({ c, busy, onDelete }: { c: CodeStats; busy: boolean; onDelete: (
               {c.clicks} ({percent(c.clicks, c.scans)})
             </dd>
           </div>
+          {gave && (
+            <div>
+              <dt className="inline text-bark">Gave </dt>
+              <dd className="inline font-bold tabular-nums">
+                {gave.count} · {money(gave.amount, "USD")}
+              </dd>
+            </div>
+          )}
           <div>
             <dt className="inline text-bark">Last scan </dt>
             <dd className="inline font-bold">{c.lastScan ? dayTime(c.lastScan) : "none yet"}</dd>
@@ -205,23 +243,13 @@ function QrRow({ c, busy, onDelete }: { c: CodeStats; busy: boolean; onDelete: (
   );
 }
 
-function Donors() {
-  const [data, setData] = useState<{ ready: boolean; donations: Donation[]; error?: string; capped?: boolean } | null>(null);
+function DonorList({ data, load }: { data: Donors | null; load: () => Promise<void> }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    const res = await fetch("/admin/api/donors", { cache: "no-store" });
-    setData(res.ok ? await res.json() : { ready: true, donations: [], error: "Could not load donations. Reload the page." });
-  }, []);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- first load of data from the server
-    void load();
-  }, [load]);
-
   const q = query.trim().toLowerCase();
-  const shown = (data?.donations ?? []).filter((d) => !q || [d.name, d.email, d.campaign, d.company].some((v) => v.toLowerCase().includes(q)));
-  const paid = shown.filter((d) => d.status === "succeeded");
+  const shown = (data?.donations ?? []).filter((d) => !q || [d.name, d.email, d.campaign, d.company, d.fund, d.qr].some((v) => v.toLowerCase().includes(q)));
+  const paid = shown.filter(isPaid);
   const totals = new Map<string, number>();
   for (const d of paid) totals.set(d.currency, (totals.get(d.currency) ?? 0) + d.amount);
   const donors = new Set(paid.map((d) => d.email || d.name)).size;
@@ -229,8 +257,25 @@ function Donors() {
   const csv = () => {
     const cell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
     const rows = [
-      ["Date", "Name", "Email", "Amount", "Currency", "Frequency", "Campaign", "Status", "Paid by", "Company", "Address", "Receipt"],
-      ...shown.map((d) => [new Date(d.at).toISOString(), d.name, d.email, d.amount.toFixed(2), d.currency, d.frequency, d.campaign, d.status, d.how, d.company, d.address, d.receipt]),
+      ["Date", "Name", "Email", "Phone", "Amount", "Fee", "Currency", "Frequency", "Campaign", "Fund", "QR code", "Status", "Paid by", "Company", "Address", "Answers"],
+      ...shown.map((d) => [
+        new Date(d.at).toISOString(),
+        d.name,
+        d.email,
+        d.phone,
+        d.amount.toFixed(2),
+        d.fee.toFixed(2),
+        d.currency,
+        d.frequency,
+        d.campaign,
+        d.fund,
+        d.qr,
+        d.status,
+        d.how,
+        d.company,
+        d.address,
+        d.notes,
+      ]),
     ];
     save(`data:text/csv;charset=utf-8,${encodeURIComponent(rows.map((r) => r.map(cell).join(",")).join("\n"))}`, `malaadh-donations-${new Date().toISOString().slice(0, 10)}.csv`);
   };
@@ -240,7 +285,7 @@ function Donors() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="display text-4xl">Donations</h2>
-          <p className="mt-2 max-w-[60ch] text-sm leading-relaxed text-bark">Read from Zeffy each time this page opens. Nothing about donors is kept on this site.</p>
+          <p className="mt-2 max-w-[60ch] text-sm leading-relaxed text-bark">Read from Givebutter each time this page opens. Nothing about donors is kept on this site.</p>
         </div>
         <button type="button" onClick={load} aria-label="Refresh donations" className="grid size-10 shrink-0 place-items-center rounded-full border border-bark/25 transition-[background-color,transform] duration-150 hover:bg-espresso/6 active:scale-95">
           <ArrowsClockwiseIcon size={18} weight="bold" />
@@ -253,8 +298,8 @@ function Donors() {
         <p className="mt-6 flex items-start gap-2 rounded-2xl bg-bone p-5 text-sm leading-relaxed ring-1 ring-bark/10">
           <WarningIcon size={18} weight="bold" className="mt-0.5 shrink-0 text-clay" />
           <span>
-            Donations are not connected yet. In Zeffy, open Settings, then Integrations, and create an API key. Add it to the site&rsquo;s settings on Vercel under the name{" "}
-            <code className="font-semibold">ZEFFY_API_KEY</code>, then redeploy.
+            Donations are not connected yet. In Givebutter, open Settings, then Integrations, and create an API key. Then run{" "}
+            <code className="font-semibold">pnpm givebutter:setup</code> on the computer that manages the site and paste the key when asked.
           </span>
         </p>
       ) : (
@@ -272,13 +317,13 @@ function Donors() {
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <label className="flex-1">
               <span className="sr-only">Search donations</span>
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name, email or campaign" className={field} />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name, email, fund or QR code" className={field} />
             </label>
             <button type="button" onClick={csv} disabled={!shown.length} className={`${pill} h-12 shrink-0`}>
               <DownloadSimpleIcon size={16} weight="bold" /> Download spreadsheet
             </button>
           </div>
-          {data.capped && <p className="mt-3 text-xs text-bark">Showing the most recent 1,000 payments.</p>}
+          {data.capped && <p className="mt-3 text-xs text-bark">Showing the most recent 1,000 donations.</p>}
 
           {shown.length === 0 ? (
             <p className="mt-6 rounded-2xl border border-dashed border-bark/25 p-6 text-center text-sm text-bark">
@@ -295,12 +340,12 @@ function Donors() {
                         <span className="block truncate font-semibold">{d.name || "No name given"}</span>
                         <span className="block truncate text-sm text-bark">{d.email || "No email"}</span>
                       </span>
-                      <span className="hidden min-w-0 flex-1 truncate text-sm text-bark md:block">{d.campaign}</span>
+                      <span className="hidden min-w-0 flex-1 truncate text-sm text-bark md:block">{d.fund || d.campaign}</span>
                       <span className="shrink-0 text-right">
                         <span className="display block text-2xl leading-none tabular-nums">{money(d.amount, d.currency)}</span>
                         <span className="block text-xs text-bark">
                           {day(d.at)}
-                          {d.status !== "succeeded" && ` · ${d.status}`}
+                          {!isPaid(d) && ` · ${d.status}`}
                         </span>
                       </span>
                     </button>
@@ -310,30 +355,25 @@ function Donors() {
                           [
                             ["When", dayTime(d.at)],
                             ["Campaign", d.campaign],
+                            ["Fund", d.fund],
+                            ["QR code", d.qr],
                             ["Frequency", d.frequency],
                             ["Status", d.status],
                             ["Paid by", d.how],
+                            ["Fee", d.fee ? money(d.fee, d.currency) : ""],
+                            ["Phone", d.phone],
                             ["Company", d.company],
                             ["Address", d.address],
+                            ["Answers", d.notes],
                           ] as const
                         )
                           .filter(([, v]) => v)
                           .map(([k, v]) => (
                             <div key={k}>
                               <dt className="text-xs font-bold tracking-[0.1em] text-clay uppercase">{k}</dt>
-                              <dd className="break-words">{v}</dd>
+                              <dd className="break-words whitespace-pre-line">{v}</dd>
                             </div>
                           ))}
-                        {d.receipt && (
-                          <div>
-                            <dt className="text-xs font-bold tracking-[0.1em] text-clay uppercase">Receipt</dt>
-                            <dd>
-                              <a href={d.receipt} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-2">
-                                Open on Zeffy
-                              </a>
-                            </dd>
-                          </div>
-                        )}
                       </dl>
                     )}
                   </li>

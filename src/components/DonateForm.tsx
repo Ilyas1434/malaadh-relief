@@ -6,7 +6,7 @@ import { donate, site } from "@/lib/content";
 
 type Freq = "once" | "monthly";
 
-/** The "leave your email" form shown while online giving is off (no Zeffy link in content.ts). */
+/** The "leave your email" form shown while online giving is off (no Givebutter campaign in content.ts). */
 export function PledgeForm() {
   const [freq, setFreq] = useState<Freq>("once");
   const [amount, setAmount] = useState<number>(donate.tiers[2].amount);

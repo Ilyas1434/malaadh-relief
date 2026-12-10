@@ -299,11 +299,17 @@ export const follow = {
   body: "We share the journey as it happens. The people we serve are never filmed. Follow along on Instagram.",
 };
 
-// Paste the link to the Zeffy donation form here to turn on online giving, for example
-// "https://www.zeffy.com/en-US/donation-form/your-form-name". While it is empty, the donate
-// page shows the "leave your email" pledge form instead.
-export const zeffyForm = "https://www.zeffy.com/en-US/donation-form/donate-to-malaadh-relief";
-const giving = Boolean(zeffyForm);
+// Online giving runs on Givebutter. None of these are secrets; they all appear in the page.
+// account: Givebutter dashboard, Settings, Integrations (the Widgets "Account ID").
+// campaign: the six-letter code shown beside the campaign title in the dashboard.
+// page: the campaign's public page, linked as a fallback. It changes if the campaign is renamed.
+// While `campaign` is empty, the donate page shows the "leave your email" pledge form instead.
+export const givebutter = {
+  account: "skf8KfHPSm2S2UIo",
+  campaign: "QTWZK7",
+  page: "https://givebutter.com/donate-to-malaadh-relief",
+};
+const giving = Boolean(givebutter.campaign);
 
 export const donate = {
   heading: "Give a family refuge.",
@@ -339,8 +345,8 @@ export const donate = {
     { title: "Medical supplies", body: "Medicine and supplies where care is hard to reach." },
     { title: "Essentials", body: "Hygiene items and other necessities." },
   ],
-  // Shown under the Zeffy form once online giving is on.
-  zeffyNote: "Payments are handled by Zeffy, which charges us no fees. Zeffy may suggest a tip to them at checkout. It is optional and you can set it to zero.",
+  // Shown under the second donate button once online giving is on.
+  givingNote: "Payments are handled securely by Givebutter. Givebutter may suggest an optional tip to them at checkout. You can set it to zero.",
 };
 
 // Search titles and descriptions. Titles get " | Malaadh Relief" added automatically
@@ -469,7 +475,7 @@ export const about = {
     {
       q: "How can I donate?",
       a: giving
-        ? "On the donate page. Payments are handled by Zeffy, which charges us no fees."
+        ? "On the donate page. Payments are handled securely by Givebutter."
         : "Online giving opens soon. Leave your email on the donate page and we will tell you when it is live, or write to contact@malaadh.org.",
     },
     {
