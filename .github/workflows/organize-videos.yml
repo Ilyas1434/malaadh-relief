@@ -1,5 +1,6 @@
 # Rearranges the videos. The admin portal starts this job when Ryan saves a new arrangement:
-# a new order, a video moved to another collection, a collection renamed or added. It runs
+# a new order, a video moved to another collection, a collection renamed or added, or a
+# video shown in a different spot on the site (an orphan care video on that page). It runs
 # the same steps as `pnpm video:organize` on a laptop: renumber the parts, redraw the covers
 # that show a part number, and commit. The commit publishes the site.
 name: Organize videos
@@ -24,6 +25,7 @@ jobs:
     env:
       # Handed over as data, never pasted into a command. The script checks every part of it.
       VIDEO_LAYOUT: ${{ toJSON(github.event.client_payload.layout) }}
+      VIDEO_PLACES: ${{ toJSON(github.event.client_payload.places) }}
     steps:
       - uses: actions/checkout@v4
 

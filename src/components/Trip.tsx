@@ -1,7 +1,7 @@
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr";
 import { Headline, Reveal } from "./motion";
 import { SudanMap } from "./SudanMap";
-import { Journey } from "./Journey";
+import { PlacedVideos } from "./PlacedVideos";
 import { WhyStat } from "./WhyStat";
 import { Cameo } from "./Cameo";
 import { sudan as trip } from "@/lib/content";
@@ -60,7 +60,7 @@ export function Trip() {
             </div>
           </div>
           <Reveal className="md:col-span-4 md:col-start-9" variant="clip" delay={0.2}>
-            <Journey files={trip.journey} />
+            <PlacedVideos place="getting-there" />
           </Reveal>
         </div>
         <Cameo act="peekWave" side="left" />

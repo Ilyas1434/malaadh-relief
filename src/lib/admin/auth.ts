@@ -36,6 +36,11 @@ export async function checkSignIn(username: string, password: string) {
   return passwordOk && userOk;
 }
 
+/** True only for the admin password. Used to confirm it is still the admin before showing a saved password. */
+export function checkPassword(password: string) {
+  return checkSignIn(USERNAME, password);
+}
+
 const sign = (payload: string) => createHmac("sha256", process.env.ADMIN_SESSION_SECRET ?? "").update(payload).digest("base64url");
 
 /** A signed token that says "signed in until this time". It holds nothing else. */
@@ -71,6 +76,43 @@ export function sameOrigin(request: Request) {
   if (!origin || !host) return false;
   try {
     return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
+const UNLOCK = process.env.NODE_ENV === "production" ? "__Host-malaadh-vault" : "malaadh-vault";
+const UNLOCK_MINUTES = 5;
+
+const readCookie = (request: Request, name: string) =>
+  request.headers
+    .get("cookie")
+    ?.split(/;\s*/)
+    .find((c) => c.startsWith(`${name}=`))
+    ?.slice(name.length + 1);
+
+/** A cookie saying the admin password was typed again in the last few minutes, for showing saved passwords. */
+export function unlockCookie() {
+  const payload = Buffer.from(JSON.stringify({ exp: Date.now() + UNLOCK_MINUTES * 60_000, use: "vault" })).toString("base64url");
+  const secure = process.env.NODE_ENV === "production" ? " Secure;" : "";
+  return `${UNLOCK}=${payload}.${sign(`vault.${payload}`)}; Path=/; HttpOnly;${secure} SameSite=Strict; Max-Age=${UNLOCK_MINUTES * 60}`;
+}
+
+export function clearUnlockCookie() {
+  const secure = process.env.NODE_ENV === "production" ? " Secure;" : "";
+  return `${UNLOCK}=; Path=/; HttpOnly;${secure} SameSite=Strict; Max-Age=0`;
+}
+
+export function unlocked(request: Request) {
+  if (!configured()) return false;
+  const [payload, mac] = (readCookie(request, UNLOCK) ?? "").split(".");
+  if (!payload || !mac) return false;
+  const want = Buffer.from(sign(`vault.${payload}`));
+  const have = Buffer.from(mac);
+  if (want.length !== have.length || !timingSafeEqual(want, have)) return false;
+  try {
+    const p = JSON.parse(Buffer.from(payload, "base64url").toString());
+    return p.use === "vault" && p.exp > Date.now();
   } catch {
     return false;
   }

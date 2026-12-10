@@ -16,6 +16,8 @@ export type Video = {
   published?: string;
   /** Which cover design it uses (scripts/video-covers). Stays with the video when the order changes. */
   look?: number;
+  /** Where on the site it is shown besides the video library (ids from places.ts). Set in the admin portal. */
+  places?: string[];
 };
 export type Series = { id: string; title: string };
 
@@ -31,6 +33,11 @@ export const newestFirst: Video[] = videos
 /** The video that follows this one in its series, if there is one yet. */
 export function nextVideo(v: Video): Video | undefined {
   return videos.find((x) => x.series === v.series && x.part === v.part + 1);
+}
+
+/** The videos picked for one spot on the site, in list order. */
+export function videosAt(place: string): Video[] {
+  return videos.filter((v) => v.places?.includes(place));
 }
 
 export function clock(seconds: number) {

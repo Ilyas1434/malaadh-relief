@@ -1,6 +1,6 @@
 import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/ssr";
 import { Counter, Headline, Reveal } from "./motion";
-import { VideoSlot } from "./VideoSlot";
+import { PlacedVideos } from "./PlacedVideos";
 import { WhyStat } from "./WhyStat";
 import { partnership } from "@/lib/content";
 
@@ -43,7 +43,7 @@ export function Partnership() {
           </Reveal>
         </div>
         <Reveal className="md:col-span-4 md:col-start-9" delay={0.2} variant="clip">
-          <VideoSlot video={partnership.video} ratio="9/16" label="Video coming soon" />
+          <PlacedVideos place="naloxone" fallback={partnership.video} />
         </Reveal>
       </div>
     </section>
