@@ -59,7 +59,7 @@ export const how = {
   heading: "How we work",
   intro: [
     "Aid sent to conflict zones often never arrives. Shipments get held at borders or sold before they reach anyone.",
-    "So we deliver it ourselves, by hand. We do not film the people we serve. Their dignity is not ours to trade for donations.",
+    "So we deliver it ourselves, by hand. We never show the faces of the people we serve. Their dignity is not ours to trade for donations.",
   ],
   steps: [
     {
@@ -129,8 +129,6 @@ export const sudan = {
   story: [
     "Sudan is under a Level 4 travel advisory. At every airport, the check-in agents said we could not board. Each time a supervisor eventually let us through.",
   ],
-  // The videos shown under "Getting there", in playing order (file paths from videos.json).
-  journey: ["/videos/part-2-new-york.mp4", "/videos/part-3-jfk.mp4", "/videos/part-4-we-made-it-to.mp4"],
   why: {
     eyebrow: "INFORM Global Risk Ranking · 2025",
     figure: "1st of 191",
@@ -296,7 +294,7 @@ export const partnership = {
 
 export const follow = {
   heading: "Follow along",
-  body: "We share the journey as it happens. The people we serve are never filmed. Follow along on Instagram.",
+  body: "We share the journey as it happens, without showing the faces of the people we serve. Follow along on Instagram.",
 };
 
 // Online giving runs on Givebutter. None of these are secrets; they all appear in the page.
@@ -431,7 +429,7 @@ export const about = {
       title: "How the aid gets there",
       body: [
         "Aid sent to conflict zones often never arrives. Shipments get held at borders or sold before they reach anyone.",
-        "We work through family and local partners who already live where the aid is going. Food, clothing, and medicine are bought locally when possible, and we carry in what cannot be bought there. We do not film the people we serve, because aid should never come at the expense of dignity.",
+        "We work through family and local partners who already live where the aid is going. Food, clothing, and medicine are bought locally when possible, and we carry in what cannot be bought there. We never show the faces of the people we serve, because aid should never come at the expense of dignity.",
       ],
     },
     {
@@ -480,7 +478,7 @@ export const about = {
     },
     {
       q: "How can I see the work?",
-      a: "We share each journey in videos on this site and on Instagram at @malaadhrelief. The people we serve are never filmed.",
+      a: "We share each journey in videos on this site and on Instagram at @malaadhrelief. The faces of the people we serve are never shown.",
     },
   ],
 };

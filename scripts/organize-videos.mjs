@@ -14,6 +14,10 @@
 // renumbered from 1 in each collection, each video's address follows its new number, and
 // covers that show a part number are redrawn. The admin portal runs this through the
 // "Organize videos" job.
+//
+// The portal also sends where each video is shown on the site (VIDEO_PLACES, or a second
+// argument): { "<current slug>": ["orphan-care", ...] }. The spots are listed in
+// src/lib/places.ts. Without it, every video keeps the spots it has.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -34,7 +38,21 @@ try {
   stop("Give the layout as JSON, or as the path of a JSON file.");
 }
 
+let places = null;
+const givenPlaces = process.env.VIDEO_PLACES || process.argv[3] || "";
+if (givenPlaces && givenPlaces !== "null") {
+  try {
+    places = JSON.parse(givenPlaces);
+  } catch {
+    stop("Give the places as JSON.");
+  }
+  if (typeof places !== "object" || places === null || Array.isArray(places)) stop("The places must be an object.");
+}
+// The spots a video can be shown in, read from the site's own list.
+const spots = new Set([...readFileSync(join(root, "src/lib/places.ts"), "utf8").matchAll(/\bid: "([a-z0-9-]+)"/g)].map((m) => m[1]));
+
 const list = JSON.parse(readFileSync(listPath, "utf8"));
+const before = JSON.stringify(list);
 const bySlug = new Map(list.videos.map((v) => [v.slug, v]));
 const known = new Map(list.series.map((s) => [s.id, s]));
 const clean = (text) => String(text ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
@@ -55,6 +73,18 @@ for (const c of layout) {
   }
 }
 if (seen.size !== list.videos.length) stop("The layout must name every video once. Current videos: " + [...bySlug.keys()].join(","));
+if (places) {
+  for (const [slug, where] of Object.entries(places)) {
+    if (!bySlug.has(slug)) stop(`The videos have changed since this was arranged ("${slug}"). Reload and try again.`);
+    if (!Array.isArray(where) || !where.every((p) => spots.has(p))) stop(`Unknown spot for "${slug}".`);
+  }
+  // Set before anything is renamed, while the slugs still match.
+  for (const [slug, v] of bySlug) {
+    const where = places[slug] ?? [];
+    if (where.length) v.places = [...new Set(where)];
+    else delete v.places;
+  }
+}
 
 // New collections get an id made from their name.
 for (const c of layout.filter((c) => c.id === undefined && c.videos.length > 0)) {
@@ -66,7 +96,6 @@ for (const c of layout.filter((c) => c.id === undefined && c.videos.length > 0))
 }
 const kept = layout.filter((c) => c.videos.length > 0);
 
-const before = JSON.stringify(list);
 const taken = new Set();
 const stale = [];
 const next = [];

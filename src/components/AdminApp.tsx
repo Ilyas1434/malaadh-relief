@@ -3,7 +3,9 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { upload } from "@vercel/blob/client";
 import { ArrowDownIcon, ArrowSquareOutIcon, ArrowUpIcon, CheckIcon, PlusIcon, FilmSlateIcon, SignOutIcon, UploadSimpleIcon, WarningIcon } from "@phosphor-icons/react/dist/ssr";
 import { clock, type Series, type Video } from "@/lib/videos";
+import { places } from "@/lib/places";
 import { AdminGiving } from "./AdminGiving";
+import { AdminLogins } from "./AdminLogins";
 
 type Session = { signedIn: false; ready: boolean } | { signedIn: true; ready: boolean; videos: Video[]; series: Series[] };
 type Job = { id: string; url: string; title: string; part: number; count: number; started: number };
@@ -342,6 +344,7 @@ function Dashboard({ session, refresh }: { session: Extract<Session, { signedIn:
       </section>
 
       <AdminGiving />
+      <AdminLogins />
       <Organize session={session} refresh={refresh} locked={working} />
     </>
   );
@@ -352,8 +355,11 @@ type OrganizeJob = { id: string; want: string; started: number };
 
 const groupsOf = (videos: Video[], series: Series[]): Group[] =>
   series.map((s) => ({ key: s.id, id: s.id, title: s.title, videos: videos.filter((v) => v.series === s.id) }));
-/** What the site would show for an arrangement. Two arrangements that read the same are the same. */
-const reading = (groups: Group[]) => JSON.stringify(groups.filter((g) => g.videos.length > 0).map((g) => [g.title.trim(), g.videos.map((v) => v.src)]));
+/** The order and collections of an arrangement. Two arrangements that read the same are the same. */
+const order = (groups: Group[]) => JSON.stringify(groups.filter((g) => g.videos.length > 0).map((g) => [g.title.trim(), g.videos.map((v) => v.src)]));
+const spotsOf = (v: Video) => [...(v.places ?? [])].sort();
+/** Everything the site would show for an arrangement: the order, and where each video appears. */
+const reading = (groups: Group[]) => JSON.stringify([order(groups), groups.flatMap((g) => g.videos.map((v) => [v.src, spotsOf(v)]))]);
 const savedOrganize = (): OrganizeJob | null => {
   try {
     return JSON.parse(localStorage.getItem(ORGANIZE_KEY) ?? "null") as OrganizeJob | null;
@@ -384,6 +390,7 @@ function Organize({ session, refresh, locked }: { session: Extract<Session, { si
 
   const groups = draft ?? saved;
   const changed = draft !== null && reading(draft) !== reading(saved);
+  const reordered = draft !== null && order(draft) !== order(saved);
   const frozen = locked || busy || job !== null;
   const change = (next: Group[]) => {
     setDone(false);
@@ -438,7 +445,8 @@ function Organize({ session, refresh, locked }: { session: Extract<Session, { si
     setError("");
     try {
       const layout = draft.map((g) => ({ ...(g.id ? { id: g.id } : {}), title: g.title.trim() || "Untitled", videos: g.videos.map((v) => v.slug) }));
-      const res = await post("/admin/api/organize", { layout });
+      const spots = Object.fromEntries(draft.flatMap((g) => g.videos.map((v) => [v.slug, spotsOf(v)])));
+      const res = await post("/admin/api/organize", { layout, places: spots });
       const body = (await res.json()) as { id?: string; error?: string };
       if (!res.ok || !body.id) throw new Error(body.error ?? "Could not save the changes.");
       const started: OrganizeJob = { id: body.id, want: reading(draft), started: Date.now() };
@@ -464,7 +472,9 @@ function Organize({ session, refresh, locked }: { session: Extract<Session, { si
           <PlusIcon size={16} weight="bold" /> New collection
         </button>
       </div>
-      <p className="mt-2 text-sm text-bark">Use the arrows to change the order. Nothing changes on the site until you save.</p>
+      <p className="mt-2 text-sm text-bark">
+        Use the arrows to change the order. Under each video, pick the pages it also shows on: an orphanage video on the orphan care page, for example. Every video is always in the video library. Nothing changes on the site until you save.
+      </p>
 
       {groups.map((g, gi) => (
         <div key={g.key} className="mt-6 rounded-3xl bg-sand-light p-4 ring-1 ring-bark/10">
@@ -539,6 +549,30 @@ function Organize({ session, refresh, locked }: { session: Extract<Session, { si
                       <ArrowDownIcon size={16} weight="bold" />
                     </button>
                   </span>
+                  <div className="flex w-full flex-wrap items-center gap-1.5 pl-14">
+                    <span className="mr-1 text-xs font-semibold text-bark">Also on</span>
+                    {places.map((place) => {
+                      const on = v.places?.includes(place.id) ?? false;
+                      return (
+                        <button
+                          key={place.id}
+                          type="button"
+                          aria-pressed={on}
+                          disabled={frozen}
+                          onClick={() => {
+                            const next = { ...v, places: on ? (v.places ?? []).filter((x) => x !== place.id) : [...(v.places ?? []), place.id] };
+                            change(inGroup(gi, g.videos.map((y) => (y === v ? next : y))));
+                          }}
+                          className={`inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.97] disabled:opacity-40 ${
+                            on ? "bg-espresso text-sand-light" : "border border-bark/25 text-espresso hover:bg-espresso/6"
+                          }`}
+                        >
+                          {on && <CheckIcon size={12} weight="bold" />}
+                          {place.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -571,7 +605,11 @@ function Organize({ session, refresh, locked }: { session: Extract<Session, { si
             ) : (
               <>
                 <p className="min-w-0 flex-1 basis-48 text-sm text-bark">
-                  {changed ? "Saving renumbers the parts and redraws their covers. Links to videos that move will change." : "No changes yet."}
+                  {!changed
+                    ? "No changes yet."
+                    : reordered
+                      ? "Saving renumbers the parts and redraws their covers. Links to videos that move will change."
+                      : "Saving updates which pages show these videos."}
                 </p>
                 <button type="button" onClick={() => {
                     setError("");

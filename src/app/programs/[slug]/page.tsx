@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "@phosphor-icons/react/dist/ssr";
 import { CalligraphyMark } from "@/components/BrandMark";
+import { PlacedVideos } from "@/components/PlacedVideos";
+import { isPlace } from "@/lib/places";
 import { VideoSlot } from "@/components/VideoSlot";
 import { Reveal } from "@/components/Reveal";
 import { WhyStat } from "@/components/WhyStat";
@@ -107,7 +109,11 @@ export default async function ProgramPage({ params }: { params: Promise<Params> 
             </Reveal>
           </div>
           <Reveal className="md:col-span-4 md:col-start-9" delay={0.1}>
-            <VideoSlot video={p.video} ratio="9/16" label={p.videoLabel} />
+            {isPlace(p.slug) ? (
+              <PlacedVideos place={p.slug} fallback={p.video} label={p.videoLabel} />
+            ) : (
+              <VideoSlot video={p.video} ratio="9/16" label={p.videoLabel} />
+            )}
           </Reveal>
         </div>
         <Cameo act="peekWave" side="left" />

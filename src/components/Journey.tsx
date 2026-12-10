@@ -2,15 +2,10 @@
 import { useState } from "react";
 import { PlayIcon } from "@phosphor-icons/react/dist/ssr";
 import { Player } from "./Player";
-import { clock, videos, type Video } from "@/lib/videos";
+import { clock, type Video } from "@/lib/videos";
 
-/**
- * A short run of videos played in one player, with the parts listed under it.
- * `files` are video file paths from videos.json, in playing order. Files are used
- * instead of part numbers because part numbers change when videos are rearranged.
- */
-export function Journey({ files }: { files: string[] }) {
-  const list = files.map((f) => videos.find((v) => v.src === f)).filter((v): v is Video => Boolean(v));
+/** A short run of videos played in one player, with the parts listed under it, in playing order. */
+export function Journey({ videos: list }: { videos: Video[] }) {
   const [current, setCurrent] = useState<Video | undefined>(list[0]);
   const [autoPlay, setAutoPlay] = useState(false);
   if (!current) return null;
