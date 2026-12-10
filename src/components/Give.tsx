@@ -83,7 +83,7 @@ export function GiveProvider({ children }: { children: ReactNode }) {
         ref={dialog}
         aria-label={`Donate to ${site.name}`}
         onClick={(e) => e.target === dialog.current && dialog.current?.close()}
-        className="m-0 h-[100dvh] max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-ink/75 backdrop:backdrop-blur-sm open:flex sm:m-auto sm:h-[min(56rem,calc(100dvh-3rem))] sm:w-[min(34rem,calc(100vw-3rem))]"
+        className="m-0 h-[100dvh] max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-ink/75 backdrop:backdrop-blur-sm open:flex sm:m-auto sm:h-[min(56rem,calc(100dvh-3rem))] sm:w-[min(30rem,calc(100vw-3rem))]"
       >
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white sm:rounded-3xl sm:shadow-[0_40px_120px_-30px_rgba(0,0,0,0.8)]">
           <div className="flex items-center justify-between gap-4 bg-espresso px-5 py-3 text-sand-light">
@@ -110,8 +110,9 @@ export function GiveProvider({ children }: { children: ReactNode }) {
                 <div className="h-12 rounded-lg bg-espresso/12" />
               </div>
             )}
-            {/* Mounted on first open and kept, so closing and reopening keeps what the donor typed. */}
-            <div ref={holder} className="relative">
+            {/* Mounted on first open and kept, so closing and reopening keeps what the donor typed.
+                Givebutter draws its form at most 440px wide, so the holder is that wide and centred. */}
+            <div ref={holder} className="relative mx-auto w-full max-w-[464px] p-3">
               {open && <givebutter-giving-form campaign={givebutter.campaign} max-width="100%" />}
             </div>
           </div>
