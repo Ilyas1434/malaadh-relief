@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type DetailedHTMLProps, type HTMLAttributes, type ReactNode } from "react";
 import Script from "next/script";
+import { useRouter } from "next/navigation";
 import { HandHeartIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
 import { donate, givebutter, site } from "@/lib/content";
 
@@ -62,6 +63,30 @@ export function GiveProvider({ children }: { children: ReactNode }) {
     ro.observe(holder.current);
     return () => ro.disconnect();
   }, [open, loaded]);
+
+  // Givebutter's form tells the page when a gift goes through. Give the donor a moment to see
+  // the form's own confirmation, then take them to the thank-you page.
+  const router = useRouter();
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onMessage = (e: MessageEvent) => {
+      if (!/^https:\/\/([a-z0-9-]+\.)*givebutter\.com$/.test(e.origin)) return;
+      const data = e.data as { givebutter?: unknown; event?: unknown; total?: unknown } | null;
+      if (!data || data.givebutter !== true || data.event !== "donation.complete" || timer) return;
+      const total = Number(data.total);
+      const url = Number.isFinite(total) && total > 0 ? `/donate/thank-you?amount=${total}` : "/donate/thank-you";
+      router.prefetch(url);
+      timer = setTimeout(() => {
+        dialog.current?.close();
+        router.push(url);
+      }, 1500);
+    };
+    window.addEventListener("message", onMessage);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      clearTimeout(timer);
+    };
+  }, [router]);
 
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get("q");

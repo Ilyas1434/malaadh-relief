@@ -309,6 +309,23 @@ export const givebutter = {
 };
 const giving = Boolean(givebutter.campaign);
 
+// The page a donor lands on after their gift goes through.
+export const thanks = {
+  heading: "Thank you.",
+  withAmount: (amount: string) => `Your ${amount} gift is on its way to families who need it.`,
+  plain: "Your gift is on its way to families who need it.",
+  receipt: "Givebutter is emailing your receipt now. If it is not there in a few minutes, check your spam folder.",
+  nextLabel: "What happens next",
+  next: [
+    { title: "We buy close to the need", body: "Supplies are bought as near to the families as we can, so more of your gift becomes aid." },
+    { title: "Volunteers hand it over", body: "Food, medicine and essentials go straight to families and the clinics that serve them." },
+    { title: "You hear how it went", body: "We post updates from each trip on Instagram." },
+  ],
+  shareHeading: "Help us reach one more family.",
+  shareBody: "Send the donate page to someone who would want to help.",
+  shareText: "I just gave to Malaadh Relief. They get food, medicine and essentials to families affected by conflict and displacement.",
+};
+
 export const donate = {
   heading: "Give a family refuge.",
   body: giving ? "Donations go directly to aid." : "Donations go directly to aid. Online giving opens soon.",
