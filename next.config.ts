@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
       fallback: [],
     };
   },
+  // www.malaadh.org forwards to malaadh.org, so each page has one address.
+  async redirects() {
+    return [{ source: "/:path*", has: [{ type: "host", value: "www.malaadh.org" }], destination: "https://malaadh.org/:path*", permanent: true }];
+  },
   async headers() {
     return [
       {

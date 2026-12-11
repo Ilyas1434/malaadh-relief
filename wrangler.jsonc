@@ -9,6 +9,12 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  // The site's addresses. Cloudflare creates their DNS records on deploy.
+  "routes": [
+    { "pattern": "malaadh.org", "custom_domain": true },
+    { "pattern": "www.malaadh.org", "custom_domain": true },
+    { "pattern": "admin.malaadh.org", "custom_domain": true }
+  ],
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
