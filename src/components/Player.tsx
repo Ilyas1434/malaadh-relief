@@ -82,8 +82,11 @@ export function Player({
   useEffect(() => {
     const v = video.current;
     if (autoPlay && v) v.play().catch(() => {});
+    // Stop the sound when the player leaves the page, including when Next.js keeps the old
+    // page mounted but hidden after a navigation, where a video would otherwise play on unseen.
     return () => {
       window.clearTimeout(hideTimer.current);
+      v?.pause();
       if (nowPlaying === v) nowPlaying = null;
     };
   }, [autoPlay]);

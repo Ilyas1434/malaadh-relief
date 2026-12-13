@@ -59,7 +59,7 @@ export const how = {
   heading: "How we work",
   intro: [
     "Aid sent to conflict zones often never arrives. Shipments get held at borders or sold before they reach anyone.",
-    "So we deliver it ourselves, by hand. We never show the faces of the people we serve. Their dignity is not ours to trade for donations.",
+    "So we deliver it ourselves, by hand. We never exploit the people we serve. Their dignity is not ours to trade for donations.",
   ],
   steps: [
     {
@@ -294,7 +294,7 @@ export const partnership = {
 
 export const follow = {
   heading: "Follow along",
-  body: "We share the journey as it happens, without showing the faces of the people we serve. Follow along on Instagram.",
+  body: "We share the journey as it happens. Follow along on Instagram.",
 };
 
 // Online giving runs on Givebutter. None of these are secrets; they all appear in the page.
@@ -446,7 +446,7 @@ export const about = {
       title: "How the aid gets there",
       body: [
         "Aid sent to conflict zones often never arrives. Shipments get held at borders or sold before they reach anyone.",
-        "We work through family and local partners who already live where the aid is going. Food, clothing, and medicine are bought locally when possible, and we carry in what cannot be bought there. We never show the faces of the people we serve, because aid should never come at the expense of dignity.",
+        "We work through family and local partners who already live where the aid is going. Food, clothing, and medicine are bought locally when possible, and we carry in what cannot be bought there. We never exploit the people we help, because aid should never come at the expense of dignity. Anyone who appears in our work does so by choice, and never in exchange for help.",
       ],
     },
     {
@@ -495,7 +495,11 @@ export const about = {
     },
     {
       q: "How can I see the work?",
-      a: "We share each journey in videos on this site and on Instagram at @malaadhrelief. The faces of the people we serve are never shown.",
+      a: "We share each journey in videos on this site and on Instagram at @malaadhrelief.",
+    },
+    {
+      q: "Do you show the people you help?",
+      a: "Only people who choose to appear. Nobody is filmed or photographed in exchange for help, and taking part is never a condition of receiving aid. We never exploit the people we help, because aid should never come at the expense of dignity.",
     },
   ],
 };
