@@ -25,6 +25,14 @@ type Donation = {
   notes: string;
 };
 type Donors = { ready: boolean; donations: Donation[]; error?: string; capped?: boolean };
+type BooksStatus = {
+  at: number;
+  ok: boolean;
+  waiting: { gifts: number; payouts: number };
+  total: { gifts: number; payouts: number };
+  attention: string[];
+  error?: string;
+};
 
 // Givebutter's word for a completed payment, plus spellings it may use. Refunds and failures are left out of totals.
 const isPaid = (d: Donation) => ["succeeded", "completed", "paid"].includes(d.status.toLowerCase());
@@ -77,6 +85,7 @@ export function AdminGiving() {
     <>
       <QrCodes gifts={data?.ready ? gifts : null} />
       <DonorList data={data} load={load} />
+      <Books />
     </>
   );
 }
@@ -87,6 +96,71 @@ function Figure({ label, value }: { label: string; value: string }) {
       <p className="display text-4xl leading-none tabular-nums">{value}</p>
       <p className="mt-1 text-xs font-semibold text-bark">{label}</p>
     </div>
+  );
+}
+
+/** Whether online gifts and payouts have reached the accounts in Zoho Books. */
+function Books() {
+  const [data, setData] = useState<{ ready: boolean; status: BooksStatus | null } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const ask = useCallback(async (method: "GET" | "POST") => {
+    const res = await fetch("/admin/api/books", { method, cache: "no-store" });
+    setFailed(!res.ok);
+    if (res.ok) setData(await res.json());
+  }, []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- first load of data from the server
+    void ask("GET");
+  }, [ask]);
+  const syncNow = async () => {
+    setBusy(true);
+    await ask("POST");
+    setBusy(false);
+  };
+
+  const status = data?.status ?? null;
+  const waiting = status ? status.waiting.gifts + status.waiting.payouts : 0;
+  const problems = [...(status?.error ? [status.error] : []), ...(status?.attention ?? []), ...(failed ? ["Could not reach the site. Reload the page."] : [])];
+
+  return (
+    <section className="mt-10 rounded-3xl bg-sand-light p-6 ring-1 ring-bark/10 md:p-8">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="display text-4xl">Books</h2>
+          <p className="mt-2 max-w-[60ch] text-sm leading-relaxed text-bark">
+            Each online gift is filed in Zoho Books under its fund. Each payout is filed as money moving from Givebutter to the bank, with the fees
+            Givebutter kept. This happens on its own when a gift arrives and once a day. Donor names are not sent to the books.
+          </p>
+        </div>
+        {data?.ready && (
+          <button type="button" onClick={syncNow} disabled={busy} className="btn btn-primary h-12 shrink-0 disabled:opacity-40">
+            <ArrowsClockwiseIcon size={18} weight="bold" className={busy ? "animate-spin" : ""} /> {busy ? "Syncing" : "Sync now"}
+          </button>
+        )}
+      </div>
+      {data === null && !failed ? (
+        <div aria-hidden className="mt-6 h-20 animate-pulse rounded-2xl bg-bone" />
+      ) : data && !data.ready ? (
+        <p className="mt-6 rounded-2xl border border-dashed border-bark/25 p-6 text-center text-sm text-bark">
+          Zoho Books is not connected. Whoever looks after the site runs <code className="font-semibold">pnpm zoho:setup</code> once.
+        </p>
+      ) : (
+        <>
+          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <Figure label="Gifts in the books" value={status ? String(status.total.gifts) : "–"} />
+            <Figure label="Payouts in the books" value={status ? String(status.total.payouts) : "–"} />
+            <Figure label="Waiting to be filed" value={status ? String(waiting) : "–"} />
+          </div>
+          <p className="mt-4 text-sm text-bark">{status ? `Last checked ${dayTime(status.at)}.` : "Not checked yet. Press Sync now."}</p>
+        </>
+      )}
+      {problems.map((p) => (
+        <p key={p} className="mt-3 flex items-start gap-2 text-sm font-semibold text-[#9a2f1f]">
+          <WarningIcon size={18} weight="bold" className="mt-0.5 shrink-0" /> {p}
+        </p>
+      ))}
+    </section>
   );
 }
 
