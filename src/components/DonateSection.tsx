@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { DonateLink } from "./Give";
 import { Headline, Parallax, Reveal } from "./motion";
 import { Cameo } from "./Cameo";
 import { donate, site } from "@/lib/content";
@@ -19,9 +19,7 @@ export function DonateSection() {
           {donate.body}
         </Reveal>
         <Reveal delay={0.4} variant="scale" className="mt-9">
-          <Link href="/donate" className="btn btn-on-dark h-14 px-8 text-base">
-            Donate
-          </Link>
+          <DonateLink className="btn btn-on-dark h-14 px-8 text-base" />
         </Reveal>
       </div>
       <Cameo act="pointAtYou" side="left" />

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Bebas_Neue, Manrope, Aref_Ruqaa } from "next/font/google";
 import "./globals.css";
+import { GiveProvider } from "@/components/Give";
 import { JsonLd } from "@/components/JsonLd";
 import { seo, site } from "@/lib/content";
 import { organizationLd, websiteLd } from "@/lib/seo";
@@ -41,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${bebas.variable} ${manrope.variable} ${arabic.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        {children}
+        <GiveProvider>{children}</GiveProvider>
         <JsonLd data={[organizationLd, websiteLd]} />
         <div className="grain" aria-hidden />
       </body>

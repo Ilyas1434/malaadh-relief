@@ -3,6 +3,8 @@ import Link from "next/link";
 import {
   ArrowLeftIcon,
   BowlFoodIcon,
+  CaretDownIcon,
+  CheckIcon,
   FirstAidKitIcon,
   HandHeartIcon,
   PackageIcon,
@@ -11,11 +13,11 @@ import {
   UsersThreeIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import { PledgeForm } from "@/components/DonateForm";
-import { GiveBar, GiveButton, GiveProvider } from "@/components/Give";
+import { GiveBar, GiveButton } from "@/components/Give";
 import { CalligraphyMark } from "@/components/BrandMark";
 import { JsonLd } from "@/components/JsonLd";
 import { donate, givebutter, seo, site } from "@/lib/content";
-import { breadcrumbLd, pageMeta } from "@/lib/seo";
+import { breadcrumbLd, faqLd, pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta("/donate", seo.donate.title, seo.donate.description);
 
@@ -53,7 +55,7 @@ function FinePrint({ className = "" }: { className?: string }) {
 /** Online giving: one ask and one button, centred, with the reasons to trust it right under the button. */
 function GivePage() {
   return (
-    <GiveProvider>
+    <>
       <div className="mx-auto max-w-6xl px-4 pt-6 pb-28 md:pb-28">
         <TopBar />
 
@@ -107,6 +109,47 @@ function GivePage() {
           </ul>
         </section>
 
+        <section className="mx-auto mt-16 grid max-w-5xl gap-8 border-t border-sand/15 pt-12 md:mt-24 md:grid-cols-2 md:gap-14 md:pt-16">
+          <div>
+            <p className="text-xs font-bold tracking-[0.14em] text-clay uppercase">{donate.proofLabel}</p>
+            <h2 className="display mt-4 text-[clamp(2.5rem,6vw,4.25rem)] leading-[0.95] text-sand-light">{donate.proofHeading}</h2>
+          </div>
+          <div>
+            {donate.proof.map((p) => (
+              <p key={p} className="mb-4 leading-relaxed text-sand/85">
+                {p}
+              </p>
+            ))}
+            <p className="mt-8 text-xs font-bold tracking-[0.14em] text-clay uppercase">{donate.deliveredLabel}</p>
+            <ul className="mt-4 space-y-3">
+              {donate.delivered.map((d) => (
+                <li key={d} className="flex gap-3 text-sand-light">
+                  <CheckIcon size={18} weight="bold" className="mt-1 shrink-0 text-clay" />
+                  {d}
+                </li>
+              ))}
+            </ul>
+            <Link href="/work/sudan" className="mt-6 inline-block text-sm font-semibold text-sand underline underline-offset-4 hover:text-sand-light">
+              Read about the trip
+            </Link>
+          </div>
+        </section>
+
+        <section className="mx-auto mt-16 max-w-3xl md:mt-24">
+          <h2 className="display text-center text-4xl text-sand-light md:text-5xl">{donate.faqHeading}</h2>
+          <div className="mt-8 divide-y divide-sand/15 border-y border-sand/15">
+            {donate.faq.map((f) => (
+              <details key={f.q} className="group">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 font-semibold text-sand-light [&::-webkit-details-marker]:hidden">
+                  {f.q}
+                  <CaretDownIcon size={18} weight="bold" className="shrink-0 text-sand/60 transition-transform duration-200 group-open:rotate-180" />
+                </summary>
+                <p className="max-w-[62ch] pb-5 leading-relaxed text-sand/80">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
         <section className="mx-auto mt-16 flex max-w-xl flex-col items-center text-center md:mt-24">
           <p className="display text-4xl text-sand-light md:text-5xl">{donate.giveAgain}</p>
           <GiveButton className="mt-6 w-full max-w-sm" />
@@ -116,7 +159,7 @@ function GivePage() {
         <FinePrint className="mx-auto mt-16 max-w-xl text-center" />
       </div>
       <GiveBar />
-    </GiveProvider>
+    </>
   );
 }
 
@@ -159,7 +202,7 @@ function PledgePage() {
 export default function DonatePage() {
   return (
     <main className="min-h-[100dvh] overflow-x-clip bg-espresso text-sand">
-      <JsonLd data={breadcrumbLd([{ name: "Donate", path: "/donate" }])} />
+      <JsonLd data={givebutter.campaign ? [breadcrumbLd([{ name: "Donate", path: "/donate" }]), faqLd(donate.faq)] : breadcrumbLd([{ name: "Donate", path: "/donate" }])} />
       {givebutter.campaign ? <GivePage /> : <PledgePage />}
     </main>
   );

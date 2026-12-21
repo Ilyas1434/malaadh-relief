@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { ArrowsClockwiseIcon, DownloadSimpleIcon, PlusIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react/dist/ssr";
 
 type CodeStats = { code: string; label: string; created: number; scans: number; clicks: number; lastScan: number | null };
+type Funnel = { opened: number; paying: number; gave: number; since: number | null };
 type Donation = {
   id: string;
   at: number;
@@ -93,14 +94,18 @@ type Gifts = Map<string, { count: number; amount: number }> | null;
 
 function QrCodes({ gifts }: { gifts: Gifts }) {
   const [codes, setCodes] = useState<CodeStats[] | null>(null);
+  const [funnel, setFunnel] = useState<Funnel | null>(null);
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
     const res = await fetch("/admin/api/qr", { cache: "no-store" });
-    if (res.ok) setCodes(((await res.json()) as { codes: CodeStats[] }).codes);
-    else setError("Could not load the QR codes. Reload the page.");
+    if (res.ok) {
+      const got = (await res.json()) as { codes: CodeStats[]; funnel: Funnel };
+      setCodes(got.codes);
+      setFunnel(got.funnel);
+    } else setError("Could not load the QR codes. Reload the page.");
   }, []);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- first load of data from the server
@@ -129,13 +134,26 @@ function QrCodes({ gifts }: { gifts: Gifts }) {
   const raised = gifts ? [...gifts.values()].reduce((n, g) => n + g.amount, 0) : null;
 
   return (
+    <>
+    <section className="mt-10 rounded-3xl bg-sand-light p-6 ring-1 ring-bark/10 md:p-8">
+      <h2 className="display text-4xl">Donate form</h2>
+      <p className="mt-2 max-w-[60ch] text-sm leading-relaxed text-bark">
+        How far visitors get after opening the donate form, from any page or QR code. Each visit is counted once per step, and nothing about the
+        person is recorded. {funnel?.since ? `Counted since ${day(funnel.since)}.` : "Counting starts with the next visitor who opens the form."}
+      </p>
+      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Figure label="Opened the form" value={funnel ? String(funnel.opened) : "–"} />
+        <Figure label={`Chose an amount and reached payment (${funnel ? percent(funnel.paying, funnel.opened) : "–"})`} value={funnel ? String(funnel.paying) : "–"} />
+        <Figure label={`Gave (${funnel ? percent(funnel.gave, funnel.opened) : "–"})`} value={funnel ? String(funnel.gave) : "–"} />
+      </div>
+    </section>
     <section className="mt-10 rounded-3xl bg-sand-light p-6 ring-1 ring-bark/10 md:p-8">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="display text-4xl">QR codes</h2>
           <p className="mt-2 max-w-[60ch] text-sm leading-relaxed text-bark">
-            Make one for each event or flyer. A scan is counted when someone opens the donate page from the code, and a press when they then tap
-            &ldquo;Donate now&rdquo;. Nothing about the person is recorded. Donations made after a scan are matched to the code by Givebutter.
+            Make one for each event or flyer. A scan is counted when someone opens the donate page from the code, and a press when they then open
+            the donate form. Nothing about the person is recorded. Donations made after a scan are matched to the code by Givebutter.
           </p>
         </div>
         <button type="button" onClick={load} aria-label="Refresh the numbers" className="grid size-10 shrink-0 place-items-center rounded-full border border-bark/25 transition-[background-color,transform] duration-150 hover:bg-espresso/6 active:scale-95">
@@ -145,8 +163,8 @@ function QrCodes({ gifts }: { gifts: Gifts }) {
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Figure label="Scans" value={String(scans)} />
-        <Figure label="Pressed Donate now" value={String(clicks)} />
-        <Figure label="Of scans, pressed" value={percent(clicks, scans)} />
+        <Figure label="Opened the donate form" value={String(clicks)} />
+        <Figure label="Of scans, opened it" value={percent(clicks, scans)} />
         <Figure label="Given after a scan" value={raised === null ? "–" : money(raised, "USD")} />
       </div>
 
@@ -183,6 +201,7 @@ function QrCodes({ gifts }: { gifts: Gifts }) {
         </ul>
       )}
     </section>
+    </>
   );
 }
 
@@ -209,7 +228,7 @@ function QrRow({ c, gave, busy, onDelete }: { c: CodeStats; gave: { count: numbe
             <dd className="inline font-bold tabular-nums">{c.scans}</dd>
           </div>
           <div>
-            <dt className="inline text-bark">Pressed Donate now </dt>
+            <dt className="inline text-bark">Opened the form </dt>
             <dd className="inline font-bold tabular-nums">
               {c.clicks} ({percent(c.clicks, c.scans)})
             </dd>

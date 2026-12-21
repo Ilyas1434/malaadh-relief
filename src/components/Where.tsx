@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRightIcon, MapPinIcon } from "@phosphor-icons/react/dist/ssr";
+import { DonateLink } from "./Give";
 import { Headline, Reveal } from "./motion";
 import { SudanMap } from "./SudanMap";
 import { WhyStat } from "./WhyStat";
@@ -55,9 +56,7 @@ export function Where() {
                 <div className="mt-16 md:mt-0">
                   <p className="display text-4xl text-espresso md:text-5xl">{s.city}</p>
                   <p className="mt-4 text-base leading-relaxed text-bark">{s.summary}</p>
-                  <Link href="/donate" className="btn btn-secondary mt-6">
-                    Donate
-                  </Link>
+                  <DonateLink className="btn btn-secondary mt-6" />
                 </div>
               </div>
             </Reveal>

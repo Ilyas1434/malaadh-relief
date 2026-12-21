@@ -1,7 +1,7 @@
 "use client";
 import { Cameo } from "./Cameo";
+import { DonateLink } from "./Give";
 import { useRef } from "react";
-import Link from "next/link";
 import {
   motion,
   useMotionValue,
@@ -178,9 +178,7 @@ export function HeroClient({ svgs }: Props) {
           </p>
 
           <div className="hero-fade mt-8 flex flex-wrap items-center justify-center gap-3" style={{ "--i": 2 } as React.CSSProperties}>
-            <Link href="/donate" className="btn btn-primary">
-              Donate
-            </Link>
+            <DonateLink className="btn btn-primary" />
             <a href="#mission" className="btn btn-secondary">
               Our mission
             </a>

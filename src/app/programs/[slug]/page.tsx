@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DonateLink } from "@/components/Give";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "@phosphor-icons/react/dist/ssr";
 import { CalligraphyMark } from "@/components/BrandMark";
@@ -121,9 +122,7 @@ export default async function ProgramPage({ params }: { params: Promise<Params> 
         <div className="mx-auto flex max-w-6xl flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm text-bark">Support the work</p>
-            <Link href="/donate" className="btn btn-primary mt-3">
-              Donate
-            </Link>
+            <DonateLink className="btn btn-primary mt-3" />
           </div>
           <Link href={`/programs/${next.slug}`} className="group inline-flex items-center gap-3 text-right">
             <span>

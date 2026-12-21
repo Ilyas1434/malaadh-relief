@@ -360,6 +360,44 @@ export const donate = {
     { title: "Medical supplies", body: "Medicine and supplies where care is hard to reach." },
     { title: "Essentials", body: "Hygiene items and other necessities." },
   ],
+  // Why the aid is carried in person, told through the first trip. Facts only, from the Sudan pages.
+  proofLabel: "Why we deliver by hand",
+  proofHeading: "At every airport, they said we could not board.",
+  proof: [
+    "Aid sent to conflict zones often never arrives. Shipments get held at borders or sold before they reach anyone. So we carry it in ourselves.",
+    "Our first trip was to Sudan, in June 2026. The country is under a Level 4 travel advisory, and at every airport the check-in agents said we could not board. Each time a supervisor eventually let us through.",
+  ],
+  deliveredLabel: "What that trip delivered",
+  delivered: [
+    "Medicine, cleaning supplies, and baby formula for an orphanage",
+    "Staple foods for families along the Khartoum–Port Sudan route",
+    "Prescriptions covered at Al-Imtidad Al-Shamali Clinic in Atbara",
+    "Twenty naloxone kits for a clinic in Atbara",
+  ],
+  // Questions a donor has right before giving.
+  faqHeading: "Before you give",
+  faq: [
+    {
+      q: "Can I choose what my gift pays for?",
+      a: "Yes. The form lets you pick a fund: Food, Medical supplies, or Essentials. Leave it on \"Wherever needed most\" and we put it where the need is greatest.",
+    },
+    {
+      q: "What are the fees?",
+      a: "The form adds the card processing fee to your total, so that your whole gift reaches the work. You can change that at checkout. It also suggests a tip to Givebutter, the service that runs the form. The tip is optional and does not go to Malaadh Relief. You can set it to zero.",
+    },
+    {
+      q: "Is my gift tax-deductible?",
+      a: "Not yet. Malaadh Relief is a registered nonprofit in Tennessee, but it does not have IRS 501(c)(3) status yet, so gifts are not tax-deductible for now. We will update this page when that changes.",
+    },
+    {
+      q: "Will I get a receipt?",
+      a: "Yes. Givebutter emails a receipt as soon as your gift goes through.",
+    },
+    {
+      q: "Does anyone at Malaadh Relief get paid?",
+      a: "No. Students and volunteers run it, and 100% of public donations fund relief programs.",
+    },
+  ],
   // Shown under the second donate button once online giving is on.
   givingNote: "Payments are handled securely by Givebutter. Givebutter may suggest an optional tip to them at checkout. You can set it to zero.",
 };

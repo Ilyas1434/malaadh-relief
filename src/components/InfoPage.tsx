@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ArrowLeftIcon } from "@phosphor-icons/react/dist/ssr";
 import { CalligraphyMark } from "./BrandMark";
 import { Footer } from "./Footer";
+import { DonateLink } from "./Give";
 import { Reveal } from "./Reveal";
 import { site } from "@/lib/content";
 
@@ -67,9 +68,7 @@ export function InfoPage({
             <Link href="/work/sudan" className="btn btn-secondary">
               Sudan, June 2026
             </Link>
-            <Link href="/donate" className="btn btn-primary">
-              Donate
-            </Link>
+            <DonateLink className="btn btn-primary" />
           </div>
         </div>
       </section>

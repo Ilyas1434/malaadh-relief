@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ListIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
 import { nav, site } from "@/lib/content";
 import Link from "next/link";
+import { DonateLink } from "./Give";
 import type { ReactNode } from "react";
 
 export function Nav({ mark }: { mark: ReactNode }) {
@@ -30,9 +31,7 @@ export function Nav({ mark }: { mark: ReactNode }) {
             </li>
           ))}
         </ul>
-        <Link href="/donate" className="btn btn-primary ml-auto h-10 px-5 text-sm md:ml-1">
-          Donate
-        </Link>
+        <DonateLink className="btn btn-primary ml-auto h-10 px-5 text-sm md:ml-1" />
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}

@@ -5,15 +5,23 @@ import * as store from "./store";
  * QR codes and what happens after someone scans one.
  *
  * Each QR code is a short code with a label ("Jummah table, Dec 5"). It points at
- * /q/<code>, which opens the donate page. The donate page reports two things back, with
- * nothing about the visitor attached: that the page was opened from that code (a scan),
- * and that "Donate now" was pressed (a click). Each report is one small marker in the
- * admin store, and the numbers are counted from the markers.
+ * /q/<code>, which opens the donate page. The site reports steps back, with nothing about
+ * the visitor attached: that the page was opened from that code (a scan), that the donate
+ * form was opened (a click), that an amount was chosen and the payment step reached (pay),
+ * and that a gift went through (gift).
+ * Visitors who did not come from a QR code are counted the same way, under one shared name.
+ * Each report is one small marker in the admin store, and the numbers are counted from the markers.
  */
 
-export type Kind = "scan" | "click";
+export type Kind = "scan" | "click" | "pay" | "gift";
+export const KINDS: Kind[] = ["scan", "click", "pay", "gift"];
 export type Code = { code: string; label: string; created: number };
-export type CodeStats = Code & { scans: number; clicks: number; lastScan: number | null };
+export type CodeStats = Code & { scans: number; clicks: number; pays: number; gifts: number; lastScan: number | null };
+/** How far visitors got through the donate form, for the whole site, and since when it has been counted. */
+export type Funnel = { opened: number; paying: number; gave: number; since: number | null };
+
+// Steps by visitors who did not come from a QR code are filed under this name. It can never be a real code.
+export const SITE = "_site";
 
 export const CODE = /^[a-z0-9]{6}$/;
 const CODES = "qr/codes/";
@@ -59,20 +67,30 @@ export async function record(code: string, kind: Kind) {
   await store.put(`${EVENTS}${code}/${kind}/${Date.now()}-${store.tail()}.txt`, "1", "text/plain");
 }
 
-export async function stats(): Promise<CodeStats[]> {
+export async function stats(): Promise<{ codes: CodeStats[]; funnel: Funnel }> {
   const list = await codes();
   const events = (await store.list(EVENTS, MAX_EVENTS)).map((e) => {
     const [code, kind] = e.key.slice(EVENTS.length).split("/");
     return { code, kind: kind as Kind, at: e.at };
   });
-  return list.map((c) => {
-    const mine = events.filter((e) => e.code === c.code);
-    const scans = mine.filter((e) => e.kind === "scan");
-    return {
-      ...c,
-      scans: scans.length,
-      clicks: mine.filter((e) => e.kind === "click").length,
-      lastScan: scans.length ? Math.max(...scans.map((e) => e.at)) : null,
-    };
-  });
+  const count = (from: typeof events, kind: Kind) => from.filter((e) => e.kind === kind).length;
+  // The form's own steps were first counted later than scans and presses, so the funnel starts there.
+  const steps = events.filter((e) => e.kind === "pay" || e.kind === "gift" || e.code === SITE);
+  const since = steps.length ? Math.min(...steps.map((e) => e.at)) : null;
+  const counted = since === null ? [] : events.filter((e) => e.at >= since);
+  return {
+    codes: list.map((c) => {
+      const mine = events.filter((e) => e.code === c.code);
+      const scans = mine.filter((e) => e.kind === "scan");
+      return {
+        ...c,
+        scans: scans.length,
+        clicks: count(mine, "click"),
+        pays: count(mine, "pay"),
+        gifts: count(mine, "gift"),
+        lastScan: scans.length ? Math.max(...scans.map((e) => e.at)) : null,
+      };
+    }),
+    funnel: { opened: count(counted, "click"), paying: count(counted, "pay"), gave: count(counted, "gift"), since },
+  };
 }
