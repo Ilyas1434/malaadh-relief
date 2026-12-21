@@ -14,7 +14,8 @@
     "video:organize": "node scripts/organize-videos.mjs",
     "video:covers": "node scripts/video-covers/build.mjs",
     "admin:setup": "node scripts/admin-setup.mjs",
-    "givebutter:setup": "node scripts/givebutter-setup.mjs"
+    "givebutter:setup": "node scripts/givebutter-setup.mjs",
+    "zoho:setup": "node scripts/zoho-setup.mjs"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.20.20",
